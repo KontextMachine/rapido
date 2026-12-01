@@ -1,5 +1,6 @@
 import path from "node:path";
 import { parseArgs as parseNodeArgs } from "node:util";
+import type { RouterMode } from "./routes/plugin.js";
 
 /** A command that the `rapido` CLI runs. */
 export type Command = "dev" | "build";
@@ -17,6 +18,10 @@ export type CliArgs =
       port?: number;
       /** The absolute path of the build output directory. Only `build` uses it. */
       outDir?: string;
+      /** The history of the default entry. */
+      router?: RouterMode;
+      /** The URL path where the app starts. It starts with `/`. */
+      base?: string;
     };
 
 /** The usage text of the `rapido` CLI. */
@@ -30,6 +35,10 @@ Options:
   --root <dir>     The prototype directory. The default is the current directory.
   --port <number>  The port of the dev server (dev only).
   --out-dir <dir>  The build output directory (build only). The default is <root>/dist.
+  --router <mode>  Where the router keeps the location: hash or browser.
+                   The default is hash for build and browser for dev.
+  --base <path>    The URL path where the app starts, for example /my-proto/.
+                   The default is ./ for a hash build and / in other cases.
   -h, --help       Show this text.
   -v, --version    Show the version.
 `;
@@ -61,6 +70,8 @@ export function parseArgs(argv: readonly string[], cwd: string = process.cwd()):
         root: { type: "string" },
         port: { type: "string" },
         "out-dir": { type: "string" },
+        router: { type: "string" },
+        base: { type: "string" },
         help: { type: "boolean", short: "h" },
         version: { type: "boolean", short: "v" },
       },
@@ -93,6 +104,21 @@ export function parseArgs(argv: readonly string[], cwd: string = process.cwd()):
   if (values["out-dir"] !== undefined) {
     if (name !== "build") throw new CliArgsError("Only the build command takes --out-dir.");
     result.outDir = path.resolve(cwd, values["out-dir"]);
+  }
+
+  if (values.router !== undefined) {
+    if (values.router !== "hash" && values.router !== "browser") {
+      throw new CliArgsError(`The router must be hash or browser: ${values.router}.`);
+    }
+    result.router = values.router;
+  }
+
+  if (values.base !== undefined) {
+    // A relative base breaks the asset URLs of a deep link in the browser mode.
+    if (!values.base.startsWith("/")) {
+      throw new CliArgsError(`The base must start with /: ${values.base}.`);
+    }
+    result.base = values.base;
   }
 
   return result;
