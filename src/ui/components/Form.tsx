@@ -1,5 +1,5 @@
 /**
- * The form with field validation: `Form` and `Field`.
+ * The form with field validation: `Form` and `FormField`.
  */
 
 import {
@@ -53,8 +53,8 @@ function hasErrors(errors: FormErrors): boolean {
 }
 
 /**
- * A themed `<form>` that validates its fields. Put each control in a `Field`
- * with a `name`. The `Field` then shows the error message for that name.
+ * A themed `<form>` that validates its fields. Put each control in a `FormField`
+ * with a `name`. The `FormField` then shows the error message for that name.
  *
  * The form turns off the native browser validation, so `validate` controls each
  * message.
@@ -115,8 +115,8 @@ export function Form({
   );
 }
 
-/** The props that `Field` gives to its control. */
-export interface FieldControlProps {
+/** The props that `FormField` gives to its control. */
+export interface FormFieldControlProps {
   id?: string;
   name?: string;
   required?: boolean;
@@ -125,8 +125,8 @@ export interface FieldControlProps {
   "aria-describedby"?: string;
 }
 
-/** The props of `Field`. */
-export interface FieldProps {
+/** The props of `FormField`. */
+export interface FormFieldProps {
   /** The text of the label. */
   label: ReactNode;
   /** The name of the control. The field reads the error for this name from the `Form`. */
@@ -141,7 +141,7 @@ export interface FieldProps {
    * One control, for example an `Input`, a `Select` or a `Textarea`. A native
    * element, for example `<input>`, works too.
    */
-  children: ReactElement<FieldControlProps>;
+  children: ReactElement<FormFieldControlProps>;
   className?: string;
 }
 
@@ -149,7 +149,7 @@ export interface FieldProps {
  * A label, a control, a hint and an error message. The field connects the label
  * and the messages to the control through `id` and `aria-describedby`.
  */
-export function Field({
+export function FormField({
   label,
   name,
   hint,
@@ -157,7 +157,7 @@ export function Field({
   required,
   children,
   className,
-}: FieldProps): ReactNode {
+}: FormFieldProps): ReactNode {
   const formErrors = useContext(FormErrorsContext);
   const baseId = useId();
   const controlId = children.props.id ?? `${baseId}-control`;
@@ -173,7 +173,7 @@ export function Field({
   ].filter((value) => value !== undefined);
 
   // A native element, for example `<input>`, does not know the `invalid` prop.
-  const controlProps: FieldControlProps =
+  const controlProps: FormFieldControlProps =
     typeof children.type === "string"
       ? { id: controlId, "aria-invalid": invalid }
       : { id: controlId, invalid };
