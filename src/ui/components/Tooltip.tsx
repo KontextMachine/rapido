@@ -7,7 +7,6 @@ import {
   isValidElement,
   useId,
   useState,
-  type ReactElement,
   type ReactNode,
 } from "react";
 
@@ -30,11 +29,11 @@ export interface TooltipProps {
 export function Tooltip({ content, placement = "top", children }: TooltipProps): ReactNode {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const anchor = isValidElement(children)
-    ? cloneElement(children as ReactElement<{ "aria-describedby"?: string }>, {
-        "aria-describedby": id,
-      })
-    : children;
+  let anchor = children;
+  if (isValidElement<{ "aria-describedby"?: string }>(children)) {
+    const describedBy = [children.props["aria-describedby"], id].filter(Boolean).join(" ");
+    anchor = cloneElement(children, { "aria-describedby": describedBy });
+  }
 
   function show(): void {
     setOpen(true);

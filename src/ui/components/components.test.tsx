@@ -395,3 +395,20 @@ describe("Field", () => {
     expect(input.hasAttribute("invalid")).toBe(false);
   });
 });
+
+describe("Tooltip", () => {
+  it("keeps the aria-describedby value of the anchor", () => {
+    renderIn(
+      "light",
+      <Tooltip content="Help">
+        <button type="button" aria-describedby="other">
+          Info
+        </button>
+      </Tooltip>,
+    );
+    const tooltip = screen.getByRole("tooltip", { hidden: true });
+    expect(screen.getByRole("button", { name: "Info" }).getAttribute("aria-describedby")).toBe(
+      `other ${tooltip.id}`,
+    );
+  });
+});
