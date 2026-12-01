@@ -1,0 +1,8 @@
+/**
+ * Rapido: a framework for web-app prototypes.
+ *
+ * The public API grows in later issues. This module holds only the version now.
+ */
+
+/** The version of the Rapido package. */
+export const VERSION = "0.0.0";
