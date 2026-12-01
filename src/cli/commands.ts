@@ -58,7 +58,8 @@ export async function runBuild(options: BuildOptions): Promise<void> {
   if (options.silent === true) config.logLevel = "silent";
   await build(config);
   if (router === "browser") {
-    await writeNotFoundPage(options.outDir ?? path.join(options.root, "dist"));
+    // Vite resolves a relative `outDir` from the root, so this copy does the same.
+    await writeNotFoundPage(path.resolve(options.root, options.outDir ?? "dist"));
   }
 }
 

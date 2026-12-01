@@ -32,7 +32,9 @@ function resolveBase(options: Pick<ViteConfigOptions, "mode" | "router" | "base"
   if (options.base === undefined) {
     return options.router === "hash" && options.mode === "production" ? "./" : "/";
   }
-  return options.base.endsWith("/") ? options.base : `${options.base}/`;
+  // Keep exactly one `/` at the end. The browser history removes each `/` at the end,
+  // so a second `/` here gives the assets a different prefix from the links.
+  return `${options.base.replace(/\/+$/, "")}/`;
 }
 
 const require = createRequire(import.meta.url);
