@@ -1,3 +1,4 @@
+import { en, Faker } from "@faker-js/faker";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   defineModel,
@@ -155,7 +156,8 @@ describe("field metadata", () => {
 
   it("keeps a custom generator", () => {
     const generate = User.fields.email.meta.generate;
-    expect(generate?.({ index: 3 })).toBe("user3@example.com");
+    const faker = new Faker({ locale: en });
+    expect(generate?.({ index: 3, faker, record: {} })).toBe("user3@example.com");
   });
 
   it("resolves a default value and a default function", () => {
