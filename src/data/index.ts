@@ -25,3 +25,11 @@ export {
   type Relation,
   type Schema,
 } from "./model.js";
+export {
+  DEFAULT_GENERATE_COUNT,
+  DEFAULT_GENERATE_REF_DATE,
+  DEFAULT_GENERATE_SEED,
+  generateData,
+  type GenerateDataOptions,
+  type GeneratedData,
+} from "./generate/index.js";
