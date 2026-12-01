@@ -25,3 +25,4 @@ export {
   type Relation,
   type Schema,
 } from "./model.js";
+export * from "./store/index.js";
