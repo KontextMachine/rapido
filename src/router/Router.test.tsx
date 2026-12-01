@@ -132,8 +132,16 @@ describe("Router", () => {
   it("keeps the browser behaviour for a modified click", () => {
     renderAt("/");
     const link = screen.getByRole("link", { name: "About" });
-    const allowed = fireEvent.click(link, { ctrlKey: true });
-    expect(allowed).toBe(true);
+    let routerPrevented: boolean | undefined;
+    // This listener runs after the router. It stops the jsdom navigation.
+    const listener = (event: Event) => {
+      routerPrevented = event.defaultPrevented;
+      event.preventDefault();
+    };
+    document.addEventListener("click", listener);
+    fireEvent.click(link, { ctrlKey: true });
+    document.removeEventListener("click", listener);
+    expect(routerPrevented).toBe(false);
     expect(window.location.pathname).toBe("/");
   });
 });
