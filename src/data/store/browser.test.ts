@@ -7,7 +7,7 @@ const Note = defineModel("Note", { id: f.id(), text: f.string() });
 describe("the fake backend in a browser", () => {
   it("saves to localStorage by default", async () => {
     localStorage.clear();
-    const options = { models: [Note], initialData: { Note: [{ id: "n1", text: "a" }] } };
+    const options = { models: [Note], latency: 0, initialData: { Note: [{ id: "n1", text: "a" }] } };
     const first = createFakeBackend(options);
     expect(first.storageKey).toBe("rapido:fake-backend:default");
     await first.collection(Note).update("n1", { text: "b" });
