@@ -4,6 +4,7 @@
 
 export {
   createFakeBackend,
+  DEFAULT_FAKE_LATENCY,
   FakeBackendError,
   type FakeBackend,
   type FakeBackendData,

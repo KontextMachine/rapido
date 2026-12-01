@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   createFakeBackend,
+  DEFAULT_FAKE_LATENCY,
   defineModel,
   f,
   FakeBackendError,
@@ -64,6 +65,7 @@ function memoryStorage(): FakeStorage & { items: Map<string, string> } {
 
 function makeBackend() {
   return createFakeBackend({
+    latency: 0,
     models: [User, Post],
     initialData,
     persist: false,
@@ -224,6 +226,7 @@ describe("persistence", () => {
     const options = {
       models: [User, Post],
       initialData,
+      latency: 0,
       persist: { storage, namespace: "demo" },
     };
     const first = createFakeBackend(options);
@@ -243,12 +246,14 @@ describe("persistence", () => {
   it("keeps each namespace apart", async () => {
     const storage = memoryStorage();
     const a = createFakeBackend({
+      latency: 0,
       models: [User, Post],
       initialData,
       persist: { storage, namespace: "a" },
     });
     await a.collection(User).delete("u1");
     const b = createFakeBackend({
+      latency: 0,
       models: [User, Post],
       initialData,
       persist: { storage, namespace: "b" },
@@ -262,13 +267,13 @@ describe("persistence", () => {
       "rapido:fake-backend:default",
       JSON.stringify({ format: 1, data: { Ghost: [] } }),
     );
-    const backend = createFakeBackend({ models: [User, Post], initialData, persist: { storage } });
+    const backend = createFakeBackend({ latency: 0, models: [User, Post], initialData, persist: { storage } });
     expect(backend.snapshot().User).toHaveLength(3);
   });
 
   it("keeps the data only in memory if no storage exists", async () => {
     // Node has no `localStorage`.
-    const backend = createFakeBackend({ models: [User, Post], initialData });
+    const backend = createFakeBackend({ latency: 0, models: [User, Post], initialData });
     expect(backend.storageKey).toBeUndefined();
     await backend.collection(User).delete("u1");
     expect(backend.snapshot().User).toHaveLength(2);
@@ -278,7 +283,7 @@ describe("persistence", () => {
 describe("reset", () => {
   it("restores the initial data and saves it", async () => {
     const storage = memoryStorage();
-    const options = { models: [User, Post], initialData, persist: { storage } };
+    const options = { models: [User, Post], initialData, latency: 0, persist: { storage } };
     const backend = createFakeBackend(options);
     const users = backend.collection(User);
     await users.delete("u1");
@@ -328,6 +333,7 @@ describe("simulation", () => {
   it("fails some calls with a configured error rate and a fixed seed", async () => {
     const run = async () => {
       const backend = createFakeBackend({
+        latency: 0,
         models: [User, Post],
         initialData,
         persist: false,
@@ -366,6 +372,7 @@ describe("simulation", () => {
 
   it("lets a call override the global settings", async () => {
     const backend = createFakeBackend({
+      latency: 0,
       models: [User, Post],
       initialData,
       persist: false,
@@ -411,6 +418,45 @@ describe("simulation", () => {
     await call;
     expect(done).toBe(true);
   });
+
+  it("waits 100 to 300 ms by default", async () => {
+    expect(DEFAULT_FAKE_LATENCY).toEqual([100, 300]);
+    vi.useFakeTimers();
+    const backend = createFakeBackend({ models: [User, Post], initialData, persist: false });
+    const users = backend.collection(User);
+    for (let index = 0; index < 5; index += 1) {
+      let done = false;
+      const call = users.get("u1").then(() => {
+        done = true;
+      });
+      await vi.advanceTimersByTimeAsync(99);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(201);
+      await call;
+      expect(done).toBe(true);
+    }
+  });
+
+  it("waits for no timer with a latency of 0", async () => {
+    vi.useFakeTimers();
+    const backend = createFakeBackend({
+      models: [User, Post],
+      initialData,
+      persist: false,
+      latency: 0,
+    });
+    let done = false;
+    const call = backend
+      .collection(User)
+      .get("u1")
+      .then(() => {
+        done = true;
+      });
+    await vi.advanceTimersByTimeAsync(0);
+    await call;
+    expect(done).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
 
 describe("models", () => {
@@ -418,13 +464,13 @@ describe("models", () => {
     const Other = defineModel("Other", { id: f.id() });
     expect(() => makeBackend().collection(Other)).toThrow(/does not store/);
     expect(() =>
-      createFakeBackend({ models: [Other, Other], persist: false }),
+      createFakeBackend({ latency: 0, models: [Other, Other], persist: false }),
     ).toThrow(/two models/);
   });
 
   it("rejects initial data for an unknown model", () => {
     expect(() =>
-      createFakeBackend({ models: [Post], initialData: { Ghost: [] }, persist: false }),
+      createFakeBackend({ latency: 0, models: [Post], initialData: { Ghost: [] }, persist: false }),
     ).toThrow(/unknown model/);
   });
 });
