@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { cp, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { runBuild } from "./commands.js";
+import { createViteConfig } from "./config.js";
 
 const fixture = fileURLToPath(new URL("./__fixtures__/basic", import.meta.url));
 const routesFixture = fileURLToPath(new URL("./__fixtures__/routes", import.meta.url));
@@ -206,4 +207,28 @@ describe("runBuild", () => {
     // The entry gives the base to the browser history. The minifier can change the quotes.
     expect(code).toMatch(/[`"']\/my-proto\/[`"']/);
   }, 60_000);
+  it("writes 404.html next to index.html for a relative outDir", async () => {
+    // Copy the fixture, so that the build output stays out of the repository.
+    outDir = await mkdtemp(path.join(tmpdir(), "rapido-build-"));
+    const root = path.join(outDir, "proto");
+    await cp(routesFixture, root, { recursive: true });
+    // The process directory is not the root, so a path from the process directory is wrong.
+    expect(process.cwd()).not.toBe(root);
+
+    await runBuild({ root, outDir: "out", router: "browser", silent: true });
+
+    const index = await readFile(path.join(root, "out", "index.html"), "utf8");
+    expect(await readFile(path.join(root, "out", "404.html"), "utf8")).toBe(index);
+  }, 60_000);
+});
+
+describe("createViteConfig", () => {
+  it("keeps exactly one / at the end of the base", () => {
+    const base = (value: string) =>
+      createViteConfig({ root: routesFixture, mode: "production", router: "browser", base: value }).base;
+    expect(base("/my-proto//")).toBe("/my-proto/");
+    expect(base("/my-proto/")).toBe("/my-proto/");
+    expect(base("/my-proto")).toBe("/my-proto/");
+    expect(base("/")).toBe("/");
+  });
 });
