@@ -6,6 +6,7 @@
  * The type parameters keep the same settings for the compiler.
  */
 
+import type { Faker } from "@faker-js/faker";
 import type { Model } from "./model.js";
 
 /** The kind of a stored field. A `hasMany` relation is not a stored field. */
@@ -18,14 +19,21 @@ export type FieldKind =
   | "enum"
   | "belongsTo";
 
-/**
- * The context that a custom generator gets. The fake data generator gives the
- * values. It can add more properties to this interface with module
- * augmentation.
- */
+/** The context that a custom generator gets from the fake data generator. */
 export interface GenerateContext {
   /** The position of the record in the generated list, from 0. */
   readonly index: number;
+  /**
+   * The seeded faker instance. Use it for random values, so that the same
+   * seed gives the same data.
+   */
+  readonly faker: Faker;
+  /**
+   * The fields of the record that the generator made before this field, in
+   * declaration order. It holds the primary key, except in the generator of
+   * the primary key itself.
+   */
+  readonly record: Readonly<Record<string, unknown>>;
 }
 
 /** A function that makes a fake value for one field. */
