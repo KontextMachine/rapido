@@ -10,9 +10,9 @@ export interface ViteConfigOptions {
   /** The Vite mode. `dev` uses `development` and `build` uses `production`. */
   mode: "development" | "production";
   /** The port of the dev server. */
-  port?: number;
+  port?: number | undefined;
   /** The absolute path of the build output directory. The default is `<root>/dist`. */
-  outDir?: string;
+  outDir?: string | undefined;
 }
 
 const require = createRequire(import.meta.url);

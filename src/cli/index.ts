@@ -32,12 +32,9 @@ export async function main(argv: readonly string[]): Promise<number> {
       return 0;
     case "command":
       if (args.command === "dev") {
-        await runDev({ root: args.root, ...(args.port === undefined ? {} : { port: args.port }) });
+        await runDev({ root: args.root, port: args.port });
       } else {
-        await runBuild({
-          root: args.root,
-          ...(args.outDir === undefined ? {} : { outDir: args.outDir }),
-        });
+        await runBuild({ root: args.root, outDir: args.outDir });
       }
       return 0;
   }
