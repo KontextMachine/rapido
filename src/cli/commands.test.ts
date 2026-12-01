@@ -8,6 +8,7 @@ import { runBuild } from "./commands.js";
 const fixture = fileURLToPath(new URL("./__fixtures__/basic", import.meta.url));
 const routesFixture = fileURLToPath(new URL("./__fixtures__/routes", import.meta.url));
 const shadcnFixture = fileURLToPath(new URL("./__fixtures__/shadcn", import.meta.url));
+const scenariosFixture = fileURLToPath(new URL("./__fixtures__/scenarios", import.meta.url));
 
 /** Read all the files in `<outDir>/assets` that end with `extension`. */
 async function readAssets(outDir: string, extension: string): Promise<string> {
@@ -71,6 +72,8 @@ describe("runBuild", () => {
     ]) {
       expect(all.includes(text), text).toBe(true);
     }
+    // The fixture has no scenarios/ directory, so the entry does not load the scenarios.
+    expect(all).not.toContain("must export a scenario");
   }, 60_000);
 
   it("writes the Tailwind CSS and the theme of an app that uses a shadcn/ui component", async () => {
@@ -90,5 +93,15 @@ describe("runBuild", () => {
     expect(css).toContain(".shadow-xs");
     // A class that only the page of the fixture holds. Tailwind scans the prototype too.
     expect(css).toContain(".tracking-widest");
+  }, 60_000);
+
+  it("puts the scenarios of an app with a scenarios/ directory into the default entry", async () => {
+    outDir = await mkdtemp(path.join(tmpdir(), "rapido-build-"));
+    await runBuild({ root: scenariosFixture, outDir, silent: true });
+
+    const all = await readAssets(outDir, ".js");
+    expect(all).toContain("Rapido scenarios fixture: pinned task");
+    expect(all).toContain("must export a scenario");
+    expect(all).not.toContain("Rapido scenarios fixture: ignored file");
   }, 60_000);
 });

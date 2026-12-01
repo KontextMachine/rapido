@@ -58,6 +58,12 @@ export interface FakePersistOptions {
   readonly namespace?: string;
   /** The storage. The default is `globalThis.localStorage`. */
   readonly storage?: FakeStorage;
+  /**
+   * A value that identifies the initial data, for example a hash of a
+   * scenario. The backend saves it with the data. If the saved value is
+   * different, the backend ignores the saved data and loads the initial data.
+   */
+  readonly fingerprint?: string;
 }
 
 /** The settings of a fake backend. */
@@ -216,6 +222,7 @@ const STORAGE_FORMAT = 1;
 
 interface SavedData {
   readonly format: number;
+  readonly fingerprint?: string;
   readonly data: Record<string, unknown[]>;
 }
 
@@ -263,6 +270,7 @@ export function createFakeBackend(options: FakeBackendOptions): FakeBackend {
     storage === undefined
       ? undefined
       : STORAGE_PREFIX + (namespaceOf(options.persist) ?? "default");
+  const fingerprint = typeof options.persist === "object" ? options.persist.fingerprint : undefined;
   const globalListeners = new Set<FakeChangeListener>();
   let initialData: FakeBackendData = options.initialData ?? {};
 
@@ -298,7 +306,10 @@ export function createFakeBackend(options: FakeBackendOptions): FakeBackend {
 
   function save(): void {
     if (storage === undefined || storageKey === undefined) return;
-    const saved: SavedData = { format: STORAGE_FORMAT, data: snapshot() };
+    const saved: SavedData =
+      fingerprint === undefined
+        ? { format: STORAGE_FORMAT, data: snapshot() }
+        : { format: STORAGE_FORMAT, fingerprint, data: snapshot() };
     try {
       storage.setItem(storageKey, JSON.stringify(saved));
     } catch {
@@ -312,7 +323,9 @@ export function createFakeBackend(options: FakeBackendOptions): FakeBackend {
       const text = storage.getItem(storageKey);
       if (text === null) return undefined;
       const saved = JSON.parse(text) as SavedData;
-      return saved.format === STORAGE_FORMAT ? saved : undefined;
+      return saved.format === STORAGE_FORMAT && saved.fingerprint === fingerprint
+        ? saved
+        : undefined;
     } catch {
       return undefined;
     }
@@ -501,6 +514,8 @@ export function createFakeBackend(options: FakeBackendOptions): FakeBackend {
   const saved = readSaved();
   if (saved === undefined) {
     load(initialData);
+    // Replace saved data that has a different fingerprint.
+    if (fingerprint !== undefined) save();
   } else {
     try {
       load(saved.data);

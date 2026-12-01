@@ -31,6 +31,7 @@ export {
   DEFAULT_GENERATE_SEED,
   generateData,
   type GenerateDataOptions,
+  type GenerateOverrides,
   type GeneratedData,
 } from "./generate/index.js";
 export * from "./store/index.js";

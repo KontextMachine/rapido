@@ -256,6 +256,26 @@ describe("persistence", () => {
     expect(await b.collection(User).get("u1")).toBeDefined();
   });
 
+  it("ignores the saved data if the fingerprint changes", async () => {
+    const storage = memoryStorage();
+    const options = (fingerprint: string) => ({
+      models: [User, Post],
+      initialData,
+      persist: { storage, namespace: "demo", fingerprint },
+    });
+    const first = createFakeBackend(options("v1"));
+    await first.collection(User).delete("u1");
+
+    const same = createFakeBackend(options("v1"));
+    expect(await same.collection(User).get("u1")).toBeUndefined();
+
+    const changed = createFakeBackend(options("v2"));
+    expect(await changed.collection(User).get("u1")).toBeDefined();
+    // The backend saved the new fingerprint, so the old one no longer matches.
+    const old = createFakeBackend(options("v1"));
+    expect(await old.collection(User).get("u1")).toBeDefined();
+  });
+
   it("uses the initial data if the saved data does not match the models", () => {
     const storage = memoryStorage();
     storage.setItem(

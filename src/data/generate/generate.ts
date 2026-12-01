@@ -36,7 +36,25 @@ export interface GenerateDataOptions<M extends Model = Model> {
   readonly seed?: number;
   /** The reference date for relative dates such as "in the last year". */
   readonly refDate?: Date | string | number;
+  /**
+   * The records to change or to add, by model name. The generator applies
+   * each entry after it makes the generated records.
+   *
+   * - If the entry gives the `id` of a generated record, the generator
+   *   replaces the fields of that record with the fields of the entry.
+   * - If the entry gives a new `id`, or no `id`, the generator adds a record.
+   *   It generates each field that the entry does not give.
+   *
+   * The generated records do not refer to an added record. A field of an
+   * entry can refer to any record.
+   */
+  readonly overrides?: GenerateOverrides<M>;
 }
+
+/** The records to change or to add, by model name. See `GenerateDataOptions.overrides`. */
+export type GenerateOverrides<M extends Model = Model> = {
+  readonly [K in M as K["name"]]?: readonly Partial<InferRecord<K>>[];
+};
 
 /** The generated records, keyed by model name. */
 export type GeneratedData<M extends Model = Model> = {
@@ -45,8 +63,8 @@ export type GeneratedData<M extends Model = Model> = {
 
 type MutableRecord = Record<string, unknown>;
 
-/** Return a 32-bit hash of a string (FNV-1a). */
-function hash(text: string): number {
+/** Return a 32-bit hash of a string (FNV-1a). The scenarios also use it. */
+export function hash(text: string): number {
   let value = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     value ^= text.charCodeAt(i);
@@ -92,6 +110,42 @@ function checkOptions(options: GenerateDataOptions): Map<string, number> {
   return counts;
 }
 
+/** Return the override entries of each model, and check them. */
+function checkOverrides(options: GenerateDataOptions): Map<string, MutableRecord[]> {
+  const given = (options.overrides ?? {}) as Readonly<Record<string, readonly unknown[] | undefined>>;
+  const models = new Map(options.models.map((model) => [model.name, model]));
+  const result = new Map<string, MutableRecord[]>();
+  for (const [name, entries] of Object.entries(given)) {
+    const model = models.get(name);
+    if (model === undefined) {
+      throw new Error(`generateData: "overrides" names the model "${name}", but "models" does not hold it.`);
+    }
+    if (entries === undefined) continue;
+    if (!Array.isArray(entries)) {
+      throw new Error(`generateData: the overrides of "${name}" must be an array of records.`);
+    }
+    const fields = new Set(getFields(model).map((entry) => entry.name));
+    const list: MutableRecord[] = [];
+    for (const entry of entries as unknown[]) {
+      if (typeof entry !== "object" || entry === null) {
+        throw new Error(`generateData: an override of "${name}" is not an object.`);
+      }
+      for (const key of Object.keys(entry)) {
+        if (!fields.has(key)) {
+          throw new Error(`generateData: an override of "${name}" has the field "${key}", but the model has no stored field "${key}".`);
+        }
+      }
+      const id = (entry as MutableRecord)[model.primaryKey];
+      if (id !== undefined && typeof id !== "string") {
+        throw new Error(`generateData: an override of "${name}" has an id that is not a string: ${JSON.stringify(id)}.`);
+      }
+      list.push(entry as MutableRecord);
+    }
+    result.set(name, list);
+  }
+  return result;
+}
+
 /**
  * Generate fake records for a set of models.
  *
@@ -106,6 +160,8 @@ function checkOptions(options: GenerateDataOptions): Map<string, number> {
  * - The generator ignores default values. A create operation applies them.
  * - A `belongsTo` field holds the primary key of a generated record of the
  *   target model. A self reference and a cycle between models also work.
+ * - The `overrides` change generated records or add records. They do not
+ *   change the other generated records.
  *
  * @example
  * const data = generateData({
@@ -122,18 +178,24 @@ export function generateData<const M extends Model>(
   options: GenerateDataOptions<M>,
 ): GeneratedData<M> {
   const counts = checkOptions(options);
+  const overrides = checkOverrides(options);
   const seed = options.seed ?? DEFAULT_GENERATE_SEED;
   const faker = new Faker({ locale: [en, base] });
   faker.setDefaultRefDate(options.refDate ?? DEFAULT_GENERATE_REF_DATE);
 
   // Make all primary keys first. Each foreign key can then refer to any
   // record, also a record of a model later in the list.
+  // The ids of the generated records. A generated foreign key refers to one of them.
   const ids = new Map<string, string[]>();
+  // The ids of all records: the generated records, then the added records.
+  const allIds = new Map<string, string[]>();
+  // The override entry of each record, at the index of the record in `allIds`.
+  const patches = new Map<string, (MutableRecord | undefined)[]>();
   for (const model of options.models) {
     const idField = model.fields[model.primaryKey] as AnyField;
     const list: string[] = [];
     const seen = new Set<string>();
-    for (let index = 0; index < (counts.get(model.name) ?? 0); index++) {
+    const makeId = (index: number): string => {
       faker.seed([seed, hash(model.name), index, 0]);
       const context: GenerateContext = { index, faker, record: {} };
       const id = idField.meta.generate ? idField.meta.generate(context) : faker.string.uuid();
@@ -142,16 +204,47 @@ export function generateData<const M extends Model>(
           `generateData: the id generator of "${model.name}" must give a unique string. It gave ${String(id)}.`,
         );
       }
+      return id;
+    };
+    for (let index = 0; index < (counts.get(model.name) ?? 0); index++) {
+      const id = makeId(index);
       seen.add(id);
       list.push(id);
     }
     ids.set(model.name, list);
+
+    const all = [...list];
+    const patchList: (MutableRecord | undefined)[] = all.map(() => undefined);
+    for (const entry of overrides.get(model.name) ?? []) {
+      const given = entry[model.primaryKey] as string | undefined;
+      const index = given === undefined ? -1 : list.indexOf(given);
+      if (index >= 0 && patchList[index] === undefined) {
+        patchList[index] = entry;
+        continue;
+      }
+      const id = given ?? makeId(all.length);
+      if (seen.has(id)) {
+        throw new Error(`generateData: two overrides of "${model.name}" have the id "${id}".`);
+      }
+      seen.add(id);
+      all.push(id);
+      patchList.push(entry);
+    }
+    allIds.set(model.name, all);
+    patches.set(model.name, patchList);
+  }
+
+  // If a model has no generated records, a foreign key can refer to an added record.
+  const targets = new Map<string, string[]>();
+  for (const [name, list] of ids) {
+    targets.set(name, list.length > 0 ? list : (allIds.get(name) ?? []));
   }
 
   const data: Record<string, MutableRecord[]> = {};
   for (const model of options.models) {
     const fields = getFields(model).filter(({ name }) => name !== model.primaryKey);
-    data[model.name] = (ids.get(model.name) ?? []).map((id, index) => {
+    const patchList = patches.get(model.name) ?? [];
+    data[model.name] = (allIds.get(model.name) ?? []).map((id, index) => {
       faker.seed([seed, hash(model.name), index, 1]);
       const record: MutableRecord = { [model.primaryKey]: id };
       for (const { name, field } of fields) {
@@ -167,10 +260,14 @@ export function generateData<const M extends Model>(
           record[name] = null;
           continue;
         }
-        const value = inferValue(model, name, field, context, ids);
+        const value = inferValue(model, name, field, context, targets);
         if (value !== undefined) {
           record[name] = value;
         }
+      }
+      for (const [name, value] of Object.entries(patchList[index] ?? {})) {
+        if (value === undefined) Reflect.deleteProperty(record, name);
+        else record[name] = value;
       }
       return record;
     });

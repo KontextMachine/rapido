@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { normalizePath, type Plugin } from "vite";
+import { listScenarioFiles, scenarioEntryParts, SCENARIOS_DIR } from "../scenarios/plugin.js";
 import { createManifest, listFiles, PAGE_EXTENSIONS, type RouteManifest } from "./manifest.js";
 
 /** The module that exports the route table of the prototype. */
@@ -66,17 +67,24 @@ export function generateRoutesModule(manifest: RouteManifest, pagesDir: string):
   return lines.join("\n");
 }
 
-/** Write the source of `virtual:rapido/entry`. */
-function generateEntryModule(runtime: string, styles: string): string {
+/**
+ * Write the source of `virtual:rapido/entry`.
+ *
+ * @param scenarios The absolute path of the scenarios runtime module, or `null` if the
+ *   prototype has no scenario.
+ */
+function generateEntryModule(runtime: string, styles: string, scenarios: string | null): string {
+  const scenario = scenarioEntryParts(scenarios);
   return `import ${JSON.stringify(normalizePath(styles))};
 import { createElement, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Router } from ${JSON.stringify(normalizePath(runtime))};
 import routes from ${JSON.stringify(ROUTES_MODULE)};
-
+${scenario.imports}
 const container = document.getElementById("root");
 if (container === null) throw new Error("The page has no #root element.");
-createRoot(container).render(createElement(StrictMode, null, createElement(Router, { routes })));
+const app = createElement(Router, { routes });
+createRoot(container).render(createElement(StrictMode, null, ${scenario.wrap("app")}));
 `;
 }
 
@@ -88,6 +96,11 @@ export interface RoutesPluginOptions {
   runtime: string;
   /** The absolute path of the style sheet that the default entry imports. */
   styles: string;
+  /**
+   * The absolute path of the scenarios runtime module. If the prototype has a scenario
+   * file in `scenarios/`, the default entry puts a `ScenarioProvider` around the router.
+   */
+  scenarios: string;
 }
 
 /**
@@ -118,7 +131,10 @@ export function rapidoRoutes(options: RoutesPluginOptions): Plugin {
         const manifest = createManifest(await listFiles(pagesDir));
         return generateRoutesModule(manifest, pagesDir);
       }
-      if (id === RESOLVED_ENTRY) return generateEntryModule(options.runtime, options.styles);
+      if (id === RESOLVED_ENTRY) {
+        const files = await listScenarioFiles(path.join(options.root, SCENARIOS_DIR));
+        return generateEntryModule(options.runtime, options.styles, files.length > 0 ? options.scenarios : null);
+      }
       if (normalizePath(id) === normalizePath(indexHtml) && !hasOwnHtml()) return DEFAULT_HTML;
       return null;
     },

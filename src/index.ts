@@ -10,3 +10,4 @@ export const VERSION = "0.0.0";
 export * from "./data/index.js";
 export * from "./ui/index.js";
 export * from "./router/index.js";
+export * from "./scenarios/index.js";
