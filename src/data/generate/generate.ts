@@ -45,8 +45,9 @@ export interface GenerateDataOptions<M extends Model = Model> {
    * - If the entry gives a new `id`, or no `id`, the generator adds a record.
    *   It generates each field that the entry does not give.
    *
-   * The generated records do not refer to an added record. A field of an
-   * entry can refer to any record.
+   * A generated record refers only to a generated record. If the target
+   * model has no generated records, it refers to an added record. A field
+   * of an entry can refer to any record.
    */
   readonly overrides?: GenerateOverrides<M>;
 }
