@@ -17,6 +17,14 @@ declare module "virtual:rapido/routes" {
   export default table;
 }
 
+declare module "virtual:rapido/scenarios" {
+  import type { Scenario } from "rapido";
+
+  /** The default export of each file in `scenarios/`, sorted by file name. */
+  export const scenarios: readonly Scenario[];
+  export default scenarios;
+}
+
 /**
  * The Rapido style sheet: Tailwind CSS and the shadcn/ui theme. The default entry
  * imports it. A prototype with its own entry imports it once, in that entry.

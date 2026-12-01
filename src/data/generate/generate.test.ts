@@ -179,6 +179,72 @@ describe("generateData", () => {
   });
 });
 
+describe("generateData overrides", () => {
+  const Tag = defineModel("Tag", {
+    id: f.id().generate(({ index }) => `t${String(index + 1)}`),
+    label: f.string(),
+    hot: f.boolean(),
+  });
+
+  it("replaces the fields of a generated record", () => {
+    const plain = generateData({ models: [Tag], counts: { Tag: 3 } });
+    const data = generateData({
+      models: [Tag],
+      counts: { Tag: 3 },
+      overrides: { Tag: [{ id: "t2", label: "Featured" }] },
+    });
+    expect(data.Tag).toHaveLength(3);
+    expect(data.Tag[1]).toEqual({ ...plain.Tag[1], label: "Featured" });
+    expect(data.Tag[0]).toEqual(plain.Tag[0]);
+    expect(data.Tag[2]).toEqual(plain.Tag[2]);
+  });
+
+  it("adds a record with a new id or with no id, and generates the other fields", () => {
+    const plain = generateData({ models: [Tag], counts: { Tag: 2 } });
+    const data = generateData({
+      models: [Tag],
+      counts: { Tag: 2 },
+      overrides: { Tag: [{ id: "mine", label: "Mine" }, { label: "Extra" }] },
+    });
+    expect(data.Tag.slice(0, 2)).toEqual(plain.Tag);
+    expect(data.Tag.map((tag) => tag.id)).toEqual(["t1", "t2", "mine", "t4"]);
+    expect(data.Tag[2]).toMatchObject({ id: "mine", label: "Mine" });
+    expect(typeof data.Tag[2]?.hot).toBe("boolean");
+    expect(data.Tag[3]?.label).toBe("Extra");
+  });
+
+  it("keeps the generated foreign keys on the generated records", () => {
+    const plain = generateData(options);
+    const data = generateData({
+      ...options,
+      overrides: { User: [{ id: "me", name: "Me" }], Post: [{ title: "Mine", authorId: "me" }] },
+    });
+    expect(data.Post.slice(0, 20)).toEqual(plain.Post);
+    expect(data.Post[20]).toMatchObject({ title: "Mine", authorId: "me" });
+  });
+
+  it("lets a foreign key refer to an added record if the model has no generated records", () => {
+    const data = generateData({
+      ...options,
+      counts: { User: 0, Post: 2 },
+      overrides: { User: [{ id: "me", name: "Me" }] },
+    });
+    expect(data.Post.map((post) => post.authorId)).toEqual(["me", "me"]);
+  });
+
+  it("rejects an unknown model, an unknown field and a duplicate id", () => {
+    expect(() =>
+      generateData({ models: [Tag], overrides: { Other: [] } as unknown as { Tag: [] } }),
+    ).toThrow(/"Other"/);
+    expect(() =>
+      generateData({ models: [Tag], overrides: { Tag: [{ color: "red" } as never] } }),
+    ).toThrow(/"color"/);
+    expect(() =>
+      generateData({ models: [Tag], counts: { Tag: 1 }, overrides: { Tag: [{ id: "x" }, { id: "x" }] } }),
+    ).toThrow(/two overrides/);
+  });
+});
+
 describe("splitName", () => {
   it("splits camel case, snake case and acronyms", () => {
     expect(splitName("avatarUrl")).toEqual(["avatar", "url"]);

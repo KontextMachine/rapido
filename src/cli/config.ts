@@ -6,6 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import type { InlineConfig } from "vite";
 import { rapidoRoutes, type RouterMode } from "./routes/plugin.js";
+import { rapidoScenarios } from "./scenarios/plugin.js";
 
 /** The options of {@link createViteConfig}. */
 export interface ViteConfigOptions {
@@ -87,9 +88,11 @@ export function createViteConfig(options: ViteConfigOptions): InlineConfig {
         root: options.root,
         runtime: runtimeModule("router/index"),
         styles: stylesFile(),
+        scenarios: runtimeModule("scenarios/index"),
         router: options.router,
         base,
       }),
+      rapidoScenarios({ root: options.root }),
     ],
     resolve: {
       // The developer installs only Rapido. So the prototype gets React from Rapido.

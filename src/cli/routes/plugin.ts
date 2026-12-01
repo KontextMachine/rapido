@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { normalizePath, type Plugin } from "vite";
+import { listScenarioFiles, scenarioEntryParts, SCENARIOS_DIR } from "../scenarios/plugin.js";
 import { createManifest, listFiles, PAGE_EXTENSIONS, type RouteManifest } from "./manifest.js";
 
 /** The module that exports the route table of the prototype. */
@@ -75,19 +76,26 @@ function historyExpression(router: RouterMode, base: string): string {
   return `createBrowserHistory({ base: ${JSON.stringify(base)} })`;
 }
 
-/** Write the source of `virtual:rapido/entry`. */
-function generateEntryModule(options: RoutesPluginOptions): string {
+/**
+ * Write the source of `virtual:rapido/entry`.
+ *
+ * @param scenarios The absolute path of the scenarios runtime module, or `null` if the
+ *   prototype has no scenario.
+ */
+function generateEntryModule(options: RoutesPluginOptions, scenarios: string | null): string {
   const history = historyExpression(options.router ?? "browser", options.base ?? "/");
+  const scenario = scenarioEntryParts(scenarios);
   return `import ${JSON.stringify(normalizePath(options.styles))};
 import { createElement, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserHistory, createHashHistory, Router } from ${JSON.stringify(normalizePath(options.runtime))};
 import routes from ${JSON.stringify(ROUTES_MODULE)};
-
+${scenario.imports}
 const history = ${history};
 const container = document.getElementById("root");
 if (container === null) throw new Error("The page has no #root element.");
-createRoot(container).render(createElement(StrictMode, null, createElement(Router, { routes, history })));
+const app = createElement(Router, { routes, history });
+createRoot(container).render(createElement(StrictMode, null, ${scenario.wrap("app")}));
 `;
 }
 
@@ -99,6 +107,11 @@ export interface RoutesPluginOptions {
   runtime: string;
   /** The absolute path of the style sheet that the default entry imports. */
   styles: string;
+  /**
+   * The absolute path of the scenarios runtime module. If the prototype has a scenario
+   * file in `scenarios/`, the default entry puts a `ScenarioProvider` around the router.
+   */
+  scenarios: string;
   /** The history of the default entry. The default is `browser`. */
   router?: RouterMode | undefined;
   /** The base path of the app. In the `browser` mode, the router removes it from each URL. */
@@ -133,7 +146,10 @@ export function rapidoRoutes(options: RoutesPluginOptions): Plugin {
         const manifest = createManifest(await listFiles(pagesDir));
         return generateRoutesModule(manifest, pagesDir);
       }
-      if (id === RESOLVED_ENTRY) return generateEntryModule(options);
+      if (id === RESOLVED_ENTRY) {
+        const files = await listScenarioFiles(path.join(options.root, SCENARIOS_DIR));
+        return generateEntryModule(options, files.length > 0 ? options.scenarios : null);
+      }
       if (normalizePath(id) === normalizePath(indexHtml) && !hasOwnHtml()) return DEFAULT_HTML;
       return null;
     },
