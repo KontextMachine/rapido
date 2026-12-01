@@ -30,9 +30,18 @@ export type FakeBackendData = Readonly<Record<string, readonly object[]>>;
 /** A latency in milliseconds: a fixed value, or a range `[min, max]`. */
 export type FakeLatency = number | readonly [min: number, max: number];
 
+/**
+ * The latency that a call waits when no option sets one: 100 to 300 ms. A
+ * prototype then shows its load states. Set `latency: 0` to turn it off.
+ */
+export const DEFAULT_FAKE_LATENCY: FakeLatency = [100, 300];
+
 /** The simulation settings. Give them to the backend, or to one call. */
 export interface FakeCallOptions {
-  /** The time that a call waits before it completes. The default is 0. */
+  /**
+   * The time that a call waits before it completes. The default is
+   * `DEFAULT_FAKE_LATENCY`, 100 to 300 ms. Set 0 to turn the delay off.
+   */
   readonly latency?: FakeLatency;
   /**
    * The probability, from 0 to 1, that a call fails with a simulated error.
@@ -346,7 +355,7 @@ export function createFakeBackend(options: FakeBackendOptions): FakeBackend {
   }
 
   async function simulate(call: FakeCallOptions | undefined): Promise<void> {
-    const latency = call?.latency ?? options.latency ?? 0;
+    const latency = call?.latency ?? options.latency ?? DEFAULT_FAKE_LATENCY;
     const errorRate = call?.errorRate ?? options.errorRate ?? 0;
     // Draw both numbers at each call. The sequence then depends only on the
     // number of calls, not on the settings.

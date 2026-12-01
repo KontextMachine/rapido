@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import type { InlineConfig } from "vite";
-import { rapidoRoutes } from "./routes/plugin.js";
+import { rapidoRoutes, type RouterMode } from "./routes/plugin.js";
 import { rapidoScenarios } from "./scenarios/plugin.js";
 
 /** The options of {@link createViteConfig}. */
@@ -18,6 +18,24 @@ export interface ViteConfigOptions {
   port?: number | undefined;
   /** The absolute path of the build output directory. The default is `<root>/dist`. */
   outDir?: string | undefined;
+  /** The history of the default entry. The default is `browser`. */
+  router?: RouterMode | undefined;
+  /**
+   * The URL path where the app starts, for example `/my-proto/`. The default is `/`.
+   * A production build in the `hash` mode uses `./` as the default, so the app runs
+   * from any directory.
+   */
+  base?: string | undefined;
+}
+
+/** Return the base path of the app, with a `/` at the end. */
+function resolveBase(options: Pick<ViteConfigOptions, "mode" | "router" | "base">): string {
+  if (options.base === undefined) {
+    return options.router === "hash" && options.mode === "production" ? "./" : "/";
+  }
+  // Keep exactly one `/` at the end. The browser history removes each `/` at the end,
+  // so a second `/` here gives the assets a different prefix from the links.
+  return `${options.base.replace(/\/+$/, "")}/`;
 }
 
 const require = createRequire(import.meta.url);
@@ -55,9 +73,11 @@ function stylesFile(): string {
  * for example the file-based routes, extend the config in this function.
  */
 export function createViteConfig(options: ViteConfigOptions): InlineConfig {
+  const base = resolveBase(options);
   const config: InlineConfig = {
     root: options.root,
     mode: options.mode,
+    base,
     // Rapido owns the config. Vite must not load a vite.config file from the prototype.
     configFile: false,
     plugins: [
@@ -69,6 +89,8 @@ export function createViteConfig(options: ViteConfigOptions): InlineConfig {
         runtime: runtimeModule("router/index"),
         styles: stylesFile(),
         scenarios: runtimeModule("scenarios/index"),
+        router: options.router,
+        base,
       }),
       rapidoScenarios({ root: options.root }),
     ],

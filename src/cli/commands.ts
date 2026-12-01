@@ -1,23 +1,44 @@
+import { existsSync } from "node:fs";
+import { copyFile } from "node:fs/promises";
+import path from "node:path";
 import { build, createServer, type ViteDevServer } from "vite";
 import { createViteConfig } from "./config.js";
+import type { RouterMode } from "./routes/plugin.js";
 
 /** The options of {@link runDev}. */
 export interface DevOptions {
   root: string;
   port?: number | undefined;
+  /** The history of the default entry. The default is `browser`. */
+  router?: RouterMode | undefined;
+  /** The URL path where the app starts. The default is `/`. */
+  base?: string | undefined;
 }
 
 /** The options of {@link runBuild}. */
 export interface BuildOptions {
   root: string;
   outDir?: string | undefined;
+  /**
+   * The history of the default entry. The default is `hash`, because a static host
+   * then needs no rewrite rule for a deep link.
+   */
+  router?: RouterMode | undefined;
+  /** The URL path where the app starts. The default is `./` in the `hash` mode and `/` in the `browser` mode. */
+  base?: string | undefined;
   /** If true, Vite writes no log. The tests use it. */
   silent?: boolean;
 }
 
 /** Start the Vite dev server for the prototype. The caller closes the server. */
 export async function runDev(options: DevOptions): Promise<ViteDevServer> {
-  const config = createViteConfig({ root: options.root, mode: "development", port: options.port });
+  const config = createViteConfig({
+    root: options.root,
+    mode: "development",
+    port: options.port,
+    router: options.router,
+    base: options.base,
+  });
   const server = await createServer(config);
   await server.listen();
   server.printUrls();
@@ -26,11 +47,32 @@ export async function runDev(options: DevOptions): Promise<ViteDevServer> {
 
 /** Write a production build of the prototype. */
 export async function runBuild(options: BuildOptions): Promise<void> {
+  const router = options.router ?? "hash";
   const config = createViteConfig({
     root: options.root,
     mode: "production",
     outDir: options.outDir,
+    router,
+    base: options.base,
   });
   if (options.silent === true) config.logLevel = "silent";
   await build(config);
+  if (router === "browser") {
+    // Vite resolves a relative `outDir` from the root, so this copy does the same.
+    await writeNotFoundPage(path.resolve(options.root, options.outDir ?? "dist"));
+  }
+}
+
+/**
+ * Copy `index.html` to `404.html` in the build output.
+ *
+ * In the `browser` mode, a deep link such as `/users/42` has no file. Many static
+ * hosts, for example GitHub Pages, then send `404.html`. The copy starts the app, and
+ * the router shows the page of the URL. If the prototype supplies its own `404.html`,
+ * this function keeps it.
+ */
+async function writeNotFoundPage(outDir: string): Promise<void> {
+  const target = path.join(outDir, "404.html");
+  if (existsSync(target)) return;
+  await copyFile(path.join(outDir, "index.html"), target);
 }
