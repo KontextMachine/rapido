@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import type { InlineConfig } from "vite";
 import { rapidoRoutes } from "./routes/plugin.js";
@@ -37,6 +38,16 @@ function runtimeModule(name: string): string {
 }
 
 /**
+ * Find the Rapido style sheet: Tailwind CSS and the shadcn/ui theme.
+ *
+ * The build script copies `src/ui/styles.css` to `dist/ui/styles.css`, so the file
+ * has the same path relative to this module in `src/` and in `dist/`.
+ */
+function stylesFile(): string {
+  return fileURLToPath(new URL("../ui/styles.css", import.meta.url));
+}
+
+/**
  * Create the Vite config for a prototype.
  *
  * Rapido owns this config, and the developer writes no Vite config. Later features,
@@ -48,12 +59,24 @@ export function createViteConfig(options: ViteConfigOptions): InlineConfig {
     mode: options.mode,
     // Rapido owns the config. Vite must not load a vite.config file from the prototype.
     configFile: false,
-    plugins: [react(), rapidoRoutes({ root: options.root, runtime: runtimeModule("router/index") })],
+    plugins: [
+      react(),
+      // Tailwind scans the prototype root. The style sheet adds the Rapido components.
+      tailwindcss(),
+      rapidoRoutes({
+        root: options.root,
+        runtime: runtimeModule("router/index"),
+        styles: stylesFile(),
+      }),
+    ],
     resolve: {
       // The developer installs only Rapido. So the prototype gets React from Rapido.
       alias: {
         react: packageDir("react"),
         "react-dom": packageDir("react-dom"),
+        // A prototype with its own entry imports the style sheet by this name. This
+        // alias comes before `rapido`, because `rapido` also matches `rapido/...`.
+        "rapido/styles.css": stylesFile(),
         // The prototype and the default entry must use one copy of the router.
         rapido: runtimeModule("index"),
       },

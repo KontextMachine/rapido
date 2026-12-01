@@ -1,20 +1,22 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
+import { stubBrowserApis } from "../browser-stubs.test-utils.js";
 import { ThemeProvider } from "../theme/index.js";
 import { Showcase } from "./Showcase.js";
 
+beforeAll(stubBrowserApis);
 afterEach(cleanup);
 
 describe("Showcase", () => {
-  it("shows each component on one page", () => {
+  it("shows each component on one page", async () => {
     render(
       <ThemeProvider>
         <Showcase />
       </ThemeProvider>,
     );
-    expect(screen.getByRole("banner").textContent).toContain("Rapido components");
+    expect(screen.getByRole("heading", { name: "Rapido components" })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Main" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Primary" })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Search" })).toBeTruthy();
@@ -23,25 +25,31 @@ describe("Showcase", () => {
     expect(screen.getByRole("checkbox", { name: "Remember me" })).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Notifications" })).toBeTruthy();
     expect(screen.getByText("Warning")).toBeTruthy();
-    expect(screen.getAllByRole("img", { name: "Grace Hopper" }).length).toBeGreaterThan(0);
+    expect(screen.getByText("GH")).toBeTruthy();
     expect(screen.getByRole("table", { name: "Users" })).toBeTruthy();
-    expect(screen.getByRole("tooltip", { hidden: true }).textContent).toBe("A short help text");
-    expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hover me" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Open modal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open dialog" }));
     expect(screen.getByRole("dialog", { name: "Delete project" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Show toast" }));
-    expect(screen.getByRole("status").textContent).toContain("Saved");
+    fireEvent.click(screen.getByRole("button", { name: "Open sheet" }));
+    expect(screen.getByRole("dialog", { name: "Filters" })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Filters" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual([
-      "Enter your name.",
-      "Enter a valid email address.",
-      "Choose a plan.",
-    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Show toast" }));
+    expect(await screen.findByText("The project is saved.")).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+      await Promise.resolve();
+    });
+    expect(await screen.findByText("Enter your name.")).toBeTruthy();
+    expect(screen.getByText("Enter a valid email address.")).toBeTruthy();
+    expect(screen.getByText("Choose a plan.")).toBeTruthy();
   });
 
   it("switches the page to the dark theme", () => {
@@ -50,9 +58,8 @@ describe("Showcase", () => {
         <Showcase />
       </ThemeProvider>,
     );
-    const root = screen.getByRole("banner").closest("[data-rapido-theme]");
-    expect(root?.getAttribute("data-rapido-theme")).toBe("light");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
     fireEvent.click(screen.getByRole("switch", { name: "Dark mode" }));
-    expect(root?.getAttribute("data-rapido-theme")).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 });

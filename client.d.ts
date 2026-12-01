@@ -16,3 +16,9 @@ declare module "virtual:rapido/routes" {
   const table: RouteTable;
   export default table;
 }
+
+/**
+ * The Rapido style sheet: Tailwind CSS and the shadcn/ui theme. The default entry
+ * imports it. A prototype with its own entry imports it once, in that entry.
+ */
+declare module "rapido/styles.css" {}

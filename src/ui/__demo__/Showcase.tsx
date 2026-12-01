@@ -1,34 +1,80 @@
 /**
  * The sample page that shows each Rapido component. Render it inside a
- * `ThemeProvider`.
+ * `ThemeProvider`, and load `rapido/styles.css` for the styles.
  */
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import {
-  AppShell,
   Avatar,
+  AvatarFallback,
   Badge,
   Button,
   Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
   Checkbox,
-  FormField,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
   Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
   Input,
-  Modal,
+  Label,
   Select,
-  SideNav,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Separator,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  Skeleton,
   Switch,
   Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Textarea,
-  ToastProvider,
+  Toaster,
   Tooltip,
-  useToast,
-  type FormErrors,
-  type FormValues,
-  type TableColumn,
+  TooltipContent,
+  TooltipTrigger,
+  toast,
+  useForm,
 } from "../components/index.js";
-import { useTheme, vars } from "../theme/index.js";
+import { useTheme } from "../theme/index.js";
 
 interface User {
   id: number;
@@ -44,209 +90,292 @@ const users: readonly User[] = [
   { id: 3, name: "Grace Hopper", email: "grace@example.com", role: "Viewer", active: false },
 ];
 
-const columns: readonly TableColumn<User>[] = [
-  {
-    key: "name",
-    header: "Name",
-    render: (user) => (
-      <span style={{ display: "inline-flex", alignItems: "center", gap: vars.space.sm }}>
-        <Avatar name={user.name} size={24} />
-        {user.name}
-      </span>
-    ),
-  },
-  { key: "email", header: "Email" },
-  { key: "role", header: "Role" },
-  {
-    key: "active",
-    header: "Status",
-    render: (user) =>
-      user.active ? <Badge tone="success">Active</Badge> : <Badge>Inactive</Badge>,
-  },
-];
+const pages = ["Components", "Data", "Overlays", "Form"] as const;
 
-function validateSignup(values: FormValues): FormErrors {
-  const errors: FormErrors = {};
-  if ((values["name"] ?? "").trim() === "") {
-    errors["name"] = "Enter your name.";
-  }
-  if (!/^\S+@\S+\.\S+$/.test(values["email"] ?? "")) {
-    errors["email"] = "Enter a valid email address.";
-  }
-  if ((values["plan"] ?? "") === "") {
-    errors["plan"] = "Choose a plan.";
-  }
-  return errors;
+function initials(name: string): string {
+  return name
+    .split(" ")
+    .map((part) => part.charAt(0))
+    .join("");
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }): ReactNode {
   return (
-    <Card title={title} style={{ marginBottom: vars.space.xl }}>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: vars.space.md }}>
-        {children}
-      </div>
+    <Card id={title.toLowerCase()}>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-center gap-4">{children}</CardContent>
     </Card>
   );
 }
 
-function ShowcaseContent(): ReactNode {
-  const { mode, toggleMode } = useTheme();
-  const toast = useToast();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [notify, setNotify] = useState(true);
+interface SignupValues {
+  name: string;
+  email: string;
+  plan: string;
+}
+
+function SignupForm(): ReactNode {
+  const form = useForm<SignupValues>({ defaultValues: { name: "", email: "", plan: "" } });
+  const onSubmit = form.handleSubmit((values) => {
+    toast(`Welcome, ${values.name}.`);
+  });
 
   return (
-    <AppShell
-      title="Rapido components"
-      actions={
-        <>
-          <Switch
-            label="Dark mode"
-            checked={mode === "dark"}
-            onChange={toggleMode}
-          />
-          <Avatar name="Ada Lovelace" />
-        </>
-      }
-      nav={
-        <SideNav
-          items={[
-            { label: "Components", href: "#components", active: true },
-            { label: "Data", href: "#data" },
-            { label: "Overlays", href: "#overlays" },
-            { label: "Form", href: "#form" },
-          ]}
+    <Form {...form}>
+      <form
+        aria-label="Sign up"
+        className="grid w-full max-w-sm gap-4"
+        noValidate
+        onSubmit={(event) => void onSubmit(event)}
+      >
+        <FormField
+          control={form.control}
+          name="name"
+          rules={{ required: "Enter your name." }}
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Name</FormLabel>
+              <FormControl>
+                <Input {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
         />
-      }
-    >
-      <div id="components">
-        <Section title="Buttons">
-          <Button>Primary</Button>
-          <Button variant="secondary">Secondary</Button>
-          <Button variant="ghost">Ghost</Button>
-          <Button variant="danger">Danger</Button>
-          <Button size="sm">Small</Button>
-          <Button size="lg">Large</Button>
-          <Button disabled>Disabled</Button>
-        </Section>
-        <Section title="Controls">
-          <div style={{ width: "14rem" }}>
-            <Input aria-label="Search" placeholder="Search" />
-          </div>
-          <div style={{ width: "14rem" }}>
-            <Select aria-label="Role" options={["Admin", "Editor", "Viewer"]} />
-          </div>
-          <Checkbox label="Remember me" defaultChecked />
-          <Switch
-            label="Notifications"
-            checked={notify}
-            onChange={(event) => {
-              setNotify(event.currentTarget.checked);
-            }}
-          />
-          <div style={{ width: "100%" }}>
-            <Textarea aria-label="Notes" placeholder="Notes" />
-          </div>
-        </Section>
-        <Section title="Badges and avatars">
-          <Badge>Neutral</Badge>
-          <Badge tone="primary">Primary</Badge>
-          <Badge tone="success">Success</Badge>
-          <Badge tone="warning">Warning</Badge>
-          <Badge tone="danger">Danger</Badge>
-          <Avatar name="Grace Hopper" />
-          <Avatar name="Alan Turing" size={40} />
-        </Section>
-      </div>
-      <div id="data" style={{ marginBottom: vars.space.xl }}>
-        <Table caption="Users" columns={columns} rows={users} rowKey={(user) => user.id} />
-      </div>
-      <div id="overlays">
-        <Section title="Overlays">
-          <Button
-            onClick={() => {
-              setModalOpen(true);
-            }}
-          >
-            Open modal
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              toast.show({ title: "Saved", description: "The change is saved.", tone: "success" });
-            }}
-          >
-            Show toast
-          </Button>
-          <Tooltip content="A short help text">
-            <Button variant="ghost">Hover me</Button>
-          </Tooltip>
-        </Section>
-        <Modal
-          open={modalOpen}
-          title="Delete project"
-          onClose={() => {
-            setModalOpen(false);
+        <FormField
+          control={form.control}
+          name="email"
+          rules={{
+            pattern: { value: /^\S+@\S+\.\S+$/, message: "Enter a valid email address." },
+            required: "Enter a valid email address.",
           }}
-          footer={
-            <>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setModalOpen(false);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                onClick={() => {
-                  setModalOpen(false);
-                }}
-              >
-                Delete
-              </Button>
-            </>
-          }
-        >
-          This action removes the project and its data.
-        </Modal>
-      </div>
-      <div id="form">
-        <Card title="Sign up">
-          <Form
-            validate={validateSignup}
-            onSubmit={(values) => {
-              toast.show({ title: "Welcome", description: values["name"] ?? "" });
-            }}
-          >
-            <FormField label="Name" name="name" required>
-              <Input />
-            </FormField>
-            <FormField label="Email" name="email" hint="We do not share your email." required>
-              <Input type="email" />
-            </FormField>
-            <FormField label="Plan" name="plan" required>
-              <Select placeholder="Choose a plan" defaultValue="" options={["Free", "Pro"]} />
-            </FormField>
-            <FormField label="About you" name="about">
-              <Textarea />
-            </FormField>
-            <div>
-              <Button type="submit">Create account</Button>
-            </div>
-          </Form>
-        </Card>
-      </div>
-    </AppShell>
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Email</FormLabel>
+              <FormControl>
+                <Input type="email" {...field} />
+              </FormControl>
+              <FormDescription>We send no email. This is a prototype.</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="plan"
+          rules={{ required: "Choose a plan." }}
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Plan</FormLabel>
+              <Select value={field.value} onValueChange={field.onChange}>
+                <FormControl>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Choose a plan" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="free">Free</SelectItem>
+                  <SelectItem value="team">Team</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <Button type="submit">Create account</Button>
+      </form>
+    </Form>
   );
 }
 
-/** The page that shows each component. Render it inside a `ThemeProvider`. */
+/** The page that shows each Rapido component in an app shell with a sidebar. */
 export function Showcase(): ReactNode {
+  const { mode, toggleMode } = useTheme();
+
   return (
-    <ToastProvider>
-      <ShowcaseContent />
-    </ToastProvider>
+    <SidebarProvider>
+      <Sidebar>
+        <SidebarHeader className="px-4 py-3 font-semibold">Rapido</SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>Sections</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <nav aria-label="Main">
+                <SidebarMenu>
+                  {pages.map((page) => (
+                    <SidebarMenuItem key={page}>
+                      <SidebarMenuButton asChild isActive={page === "Components"}>
+                        <a href={`#${page.toLowerCase()}`}>{page}</a>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </nav>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+        <header className="flex h-14 items-center gap-2 border-b px-4">
+          <SidebarTrigger />
+          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+          <h1 className="text-lg font-semibold">Rapido components</h1>
+          <div className="ml-auto flex items-center gap-2">
+            <Label htmlFor="showcase-dark-mode">Dark mode</Label>
+            <Switch
+              id="showcase-dark-mode"
+              checked={mode === "dark"}
+              onCheckedChange={toggleMode}
+            />
+          </div>
+        </header>
+        <main className="grid gap-6 p-6">
+          <Section title="Components">
+            <Button>Primary</Button>
+            <Button variant="secondary">Secondary</Button>
+            <Button variant="outline">Outline</Button>
+            <Button variant="ghost">Ghost</Button>
+            <Button variant="destructive">Destructive</Button>
+            <Button variant="link">Link</Button>
+            <Button size="sm">Small</Button>
+            <Button disabled>Disabled</Button>
+            <Badge>Default</Badge>
+            <Badge variant="secondary">Secondary</Badge>
+            <Badge variant="destructive">Warning</Badge>
+            <Badge variant="outline">Outline</Badge>
+            <div className="grid w-56 gap-2">
+              <Label htmlFor="showcase-search">Search</Label>
+              <Input id="showcase-search" placeholder="Search" />
+            </div>
+            <div className="grid w-56 gap-2">
+              <Label htmlFor="showcase-role">Role</Label>
+              <Select defaultValue="editor">
+                <SelectTrigger id="showcase-role" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="admin">Admin</SelectItem>
+                  <SelectItem value="editor">Editor</SelectItem>
+                  <SelectItem value="viewer">Viewer</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center gap-2">
+              <Checkbox id="showcase-remember" defaultChecked />
+              <Label htmlFor="showcase-remember">Remember me</Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch id="showcase-notify" defaultChecked />
+              <Label htmlFor="showcase-notify">Notifications</Label>
+            </div>
+            <div className="grid w-full gap-2">
+              <Label htmlFor="showcase-notes">Notes</Label>
+              <Textarea id="showcase-notes" placeholder="Write a note" />
+            </div>
+          </Section>
+
+          <Section title="Data">
+            <Table>
+              <TableCaption>Users</TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {users.map((user) => (
+                  <TableRow key={user.id}>
+                    <TableCell>
+                      <span className="flex items-center gap-2">
+                        <Avatar size="sm">
+                          <AvatarFallback>{initials(user.name)}</AvatarFallback>
+                        </Avatar>
+                        {user.name}
+                      </span>
+                    </TableCell>
+                    <TableCell>{user.email}</TableCell>
+                    <TableCell>{user.role}</TableCell>
+                    <TableCell>
+                      {user.active ? (
+                        <Badge>Active</Badge>
+                      ) : (
+                        <Badge variant="outline">Inactive</Badge>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <div className="flex w-full items-center gap-3" aria-label="Loading" role="status">
+              <Skeleton className="size-10 rounded-full" />
+              <Skeleton className="h-4 w-48" />
+            </div>
+          </Section>
+
+          <Section title="Overlays">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="outline">Hover me</Button>
+              </TooltipTrigger>
+              <TooltipContent>A short help text</TooltipContent>
+            </Tooltip>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline">Open dialog</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Delete project</DialogTitle>
+                  <DialogDescription>You cannot undo this action.</DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button variant="outline">Cancel</Button>
+                  </DialogClose>
+                  <DialogClose asChild>
+                    <Button variant="destructive">Delete</Button>
+                  </DialogClose>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button variant="outline">Open sheet</Button>
+              </SheetTrigger>
+              <SheetContent>
+                <SheetHeader>
+                  <SheetTitle>Filters</SheetTitle>
+                  <SheetDescription>A sheet slides in from the side.</SheetDescription>
+                </SheetHeader>
+              </SheetContent>
+            </Sheet>
+            <Button
+              variant="outline"
+              onClick={() => {
+                toast("Saved", { description: "The project is saved." });
+              }}
+            >
+              Show toast
+            </Button>
+          </Section>
+
+          <Card id="form">
+            <CardHeader>
+              <CardTitle>Form</CardTitle>
+              <CardDescription>A form with validation from react-hook-form.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SignupForm />
+            </CardContent>
+          </Card>
+        </main>
+      </SidebarInset>
+      <Toaster />
+    </SidebarProvider>
   );
 }
