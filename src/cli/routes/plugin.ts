@@ -66,17 +66,28 @@ export function generateRoutesModule(manifest: RouteManifest, pagesDir: string):
   return lines.join("\n");
 }
 
+/** The place where the router keeps the location: the URL path or the URL fragment. */
+export type RouterMode = "browser" | "hash";
+
+/** Write the expression that creates the history of the default entry. */
+function historyExpression(router: RouterMode, base: string): string {
+  if (router === "hash") return "createHashHistory()";
+  return `createBrowserHistory({ base: ${JSON.stringify(base)} })`;
+}
+
 /** Write the source of `virtual:rapido/entry`. */
-function generateEntryModule(runtime: string, styles: string): string {
-  return `import ${JSON.stringify(normalizePath(styles))};
+function generateEntryModule(options: RoutesPluginOptions): string {
+  const history = historyExpression(options.router ?? "browser", options.base ?? "/");
+  return `import ${JSON.stringify(normalizePath(options.styles))};
 import { createElement, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { Router } from ${JSON.stringify(normalizePath(runtime))};
+import { createBrowserHistory, createHashHistory, Router } from ${JSON.stringify(normalizePath(options.runtime))};
 import routes from ${JSON.stringify(ROUTES_MODULE)};
 
+const history = ${history};
 const container = document.getElementById("root");
 if (container === null) throw new Error("The page has no #root element.");
-createRoot(container).render(createElement(StrictMode, null, createElement(Router, { routes })));
+createRoot(container).render(createElement(StrictMode, null, createElement(Router, { routes, history })));
 `;
 }
 
@@ -88,6 +99,10 @@ export interface RoutesPluginOptions {
   runtime: string;
   /** The absolute path of the style sheet that the default entry imports. */
   styles: string;
+  /** The history of the default entry. The default is `browser`. */
+  router?: RouterMode | undefined;
+  /** The base path of the app. In the `browser` mode, the router removes it from each URL. */
+  base?: string | undefined;
 }
 
 /**
@@ -118,7 +133,7 @@ export function rapidoRoutes(options: RoutesPluginOptions): Plugin {
         const manifest = createManifest(await listFiles(pagesDir));
         return generateRoutesModule(manifest, pagesDir);
       }
-      if (id === RESOLVED_ENTRY) return generateEntryModule(options.runtime, options.styles);
+      if (id === RESOLVED_ENTRY) return generateEntryModule(options);
       if (normalizePath(id) === normalizePath(indexHtml) && !hasOwnHtml()) return DEFAULT_HTML;
       return null;
     },

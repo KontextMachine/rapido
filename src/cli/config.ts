@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import type { InlineConfig } from "vite";
-import { rapidoRoutes } from "./routes/plugin.js";
+import { rapidoRoutes, type RouterMode } from "./routes/plugin.js";
 
 /** The options of {@link createViteConfig}. */
 export interface ViteConfigOptions {
@@ -17,6 +17,22 @@ export interface ViteConfigOptions {
   port?: number | undefined;
   /** The absolute path of the build output directory. The default is `<root>/dist`. */
   outDir?: string | undefined;
+  /** The history of the default entry. The default is `browser`. */
+  router?: RouterMode | undefined;
+  /**
+   * The URL path where the app starts, for example `/my-proto/`. The default is `/`.
+   * A production build in the `hash` mode uses `./` as the default, so the app runs
+   * from any directory.
+   */
+  base?: string | undefined;
+}
+
+/** Return the base path of the app, with a `/` at the end. */
+function resolveBase(options: Pick<ViteConfigOptions, "mode" | "router" | "base">): string {
+  if (options.base === undefined) {
+    return options.router === "hash" && options.mode === "production" ? "./" : "/";
+  }
+  return options.base.endsWith("/") ? options.base : `${options.base}/`;
 }
 
 const require = createRequire(import.meta.url);
@@ -54,9 +70,11 @@ function stylesFile(): string {
  * for example the file-based routes, extend the config in this function.
  */
 export function createViteConfig(options: ViteConfigOptions): InlineConfig {
+  const base = resolveBase(options);
   const config: InlineConfig = {
     root: options.root,
     mode: options.mode,
+    base,
     // Rapido owns the config. Vite must not load a vite.config file from the prototype.
     configFile: false,
     plugins: [
@@ -67,6 +85,8 @@ export function createViteConfig(options: ViteConfigOptions): InlineConfig {
         root: options.root,
         runtime: runtimeModule("router/index"),
         styles: stylesFile(),
+        router: options.router,
+        base,
       }),
     ],
     resolve: {

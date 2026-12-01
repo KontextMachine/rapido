@@ -2,7 +2,15 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { lazy } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Link, Router, useLocation, useNavigate, useParams } from "./index.js";
+import {
+  createBrowserHistory,
+  createHashHistory,
+  Link,
+  Router,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "./index.js";
 import type { LayoutProps, RouteTable } from "./index.js";
 
 function RootLayout({ children }: LayoutProps) {
@@ -143,5 +151,113 @@ describe("Router", () => {
     document.removeEventListener("click", listener);
     expect(routerPrevented).toBe(false);
     expect(window.location.pathname).toBe("/");
+  });
+});
+
+describe("Router with createHashHistory", () => {
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+  afterEach(cleanup);
+
+  function renderHash(url: string) {
+    window.history.replaceState(null, "", url);
+    return render(<Router routes={table} history={createHashHistory()} />);
+  }
+
+  it("opens a deep link to a dynamic route from the URL fragment", () => {
+    renderHash("/#/users/42");
+    expect(screen.getByRole("heading").textContent).toBe("User 42");
+    expect(screen.getByTestId("root-layout").dataset.path).toBe("/users/42");
+  });
+
+  it("ignores the URL path, so the app runs from any directory", () => {
+    renderHash("/my-proto/index.html#/users/42");
+    expect(screen.getByRole("heading").textContent).toBe("User 42");
+  });
+
+  it("shows the home page for a URL with no fragment", () => {
+    renderHash("/my-proto/");
+    expect(screen.getByRole("heading").textContent).toBe("Home page");
+  });
+
+  it("reads the query and the inner fragment after the path", () => {
+    window.history.replaceState(null, "", "/#/about?tab=2#team");
+    expect(createHashHistory().location()).toEqual({
+      pathname: "/about",
+      search: "?tab=2",
+      hash: "#team",
+    });
+  });
+
+  it("gives each Link a fragment href and goes to the page on a click", async () => {
+    renderHash("/");
+    const link = screen.getByRole("link", { name: "User 42" });
+    expect(link.getAttribute("href")).toBe("#/users/42");
+
+    fireEvent.click(link);
+    expect((await screen.findByText("User 42", { selector: "h1" })).tagName).toBe("H1");
+    expect(window.location.pathname).toBe("/");
+    expect(window.location.hash).toBe("#/users/42");
+  });
+
+  it("goes back with the browser history", async () => {
+    renderHash("/#/users/42");
+    fireEvent.click(screen.getByRole("button", { name: "Next user" }));
+    expect((await screen.findByText("User 7")).tagName).toBe("H1");
+
+    await act(async () => {
+      window.history.back();
+      await new Promise((resolve) => {
+        window.addEventListener("hashchange", resolve, { once: true });
+      });
+    });
+    expect((await screen.findByText("User 42", { selector: "h1" })).tagName).toBe("H1");
+  });
+
+  it("follows a change of the fragment in the address bar", async () => {
+    renderHash("/");
+    await act(async () => {
+      window.location.hash = "#/about";
+      await new Promise((resolve) => {
+        window.addEventListener("hashchange", resolve, { once: true });
+      });
+    });
+    expect((await screen.findByText("About page")).tagName).toBe("H1");
+  });
+});
+
+describe("Router with a base path", () => {
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+  afterEach(cleanup);
+
+  function renderBase(url: string) {
+    window.history.replaceState(null, "", url);
+    return render(<Router routes={table} history={createBrowserHistory({ base: "/my-proto/" })} />);
+  }
+
+  it("removes the base from the URL before the match", () => {
+    renderBase("/my-proto/users/42");
+    expect(screen.getByRole("heading").textContent).toBe("User 42");
+  });
+
+  it("shows the home page at the base with or without the last slash", () => {
+    renderBase("/my-proto");
+    expect(screen.getByRole("heading").textContent).toBe("Home page");
+    cleanup();
+    renderBase("/my-proto/");
+    expect(screen.getByRole("heading").textContent).toBe("Home page");
+  });
+
+  it("adds the base to each link and each navigation", async () => {
+    renderBase("/my-proto/");
+    const link = screen.getByRole("link", { name: "User 42" });
+    expect(link.getAttribute("href")).toBe("/my-proto/users/42");
+
+    fireEvent.click(link);
+    expect((await screen.findByText("User 42", { selector: "h1" })).tagName).toBe("H1");
+    expect(window.location.pathname).toBe("/my-proto/users/42");
   });
 });

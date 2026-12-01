@@ -31,6 +31,22 @@ describe("parseArgs", () => {
     });
   });
 
+  it("parses --router and --base for both commands", () => {
+    expect(parseArgs(["build", "--router", "browser", "--base", "/my-proto/"], cwd)).toEqual({
+      kind: "command",
+      command: "build",
+      root: cwd,
+      router: "browser",
+      base: "/my-proto/",
+    });
+    expect(parseArgs(["dev", "--router=hash"], cwd)).toEqual({
+      kind: "command",
+      command: "dev",
+      root: cwd,
+      router: "hash",
+    });
+  });
+
   it("parses --help and --version", () => {
     expect(parseArgs(["--help"], cwd)).toEqual({ kind: "help" });
     expect(parseArgs(["-h"], cwd)).toEqual({ kind: "help" });
@@ -46,6 +62,9 @@ describe("parseArgs", () => {
     [["dev", "--port", "70000"]],
     [["build", "--port", "3000"]],
     [["dev", "--out-dir", "out"]],
+    [["build", "--router", "memory"]],
+    [["build", "--base", "my-proto/"]],
+    [["build", "--base", "./"]],
   ])("rejects %j", (argv) => {
     expect(() => parseArgs(argv, cwd)).toThrow(CliArgsError);
   });
