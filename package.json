@@ -9,13 +9,17 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./client.d.ts"
     }
   },
   "bin": {
     "rapido": "./dist/cli/index.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "client.d.ts"
   ],
   "engines": {
     "node": ">=20"

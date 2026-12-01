@@ -8,3 +8,4 @@
 export const VERSION = "0.0.0";
 
 export * from "./ui/index.js";
+export * from "./router/index.js";
