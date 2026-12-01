@@ -12,7 +12,7 @@ import {
   Button,
   Card,
   Checkbox,
-  Field,
+  FormField,
   Form,
   Input,
   Modal,
@@ -220,18 +220,18 @@ function ShowcaseContent(): ReactNode {
               toast.show({ title: "Welcome", description: values["name"] ?? "" });
             }}
           >
-            <Field label="Name" name="name" required>
+            <FormField label="Name" name="name" required>
               <Input />
-            </Field>
-            <Field label="Email" name="email" hint="We do not share your email." required>
+            </FormField>
+            <FormField label="Email" name="email" hint="We do not share your email." required>
               <Input type="email" />
-            </Field>
-            <Field label="Plan" name="plan" required>
+            </FormField>
+            <FormField label="Plan" name="plan" required>
               <Select placeholder="Choose a plan" defaultValue="" options={["Free", "Pro"]} />
-            </Field>
-            <Field label="About you" name="about">
+            </FormField>
+            <FormField label="About you" name="about">
               <Textarea />
-            </Field>
+            </FormField>
             <div>
               <Button type="submit">Create account</Button>
             </div>

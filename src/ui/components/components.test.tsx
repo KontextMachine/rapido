@@ -10,7 +10,7 @@ import {
   Button,
   Card,
   Checkbox,
-  Field,
+  FormField,
   Form,
   Input,
   Modal,
@@ -302,9 +302,9 @@ describe.each<ThemeMode>(["light", "dark"])("in the %s theme", (mode) => {
         })}
         onSubmit={onSubmit}
       >
-        <Field label="Email" name="email" hint="Your work email." required>
+        <FormField label="Email" name="email" hint="Your work email." required>
           <Input />
-        </Field>
+        </FormField>
         <Button type="submit">Send</Button>
       </Form>,
     );
@@ -328,12 +328,12 @@ describe.each<ThemeMode>(["light", "dark"])("in the %s theme", (mode) => {
     expect(onSubmit.mock.calls[0]?.[0]).toEqual({ email: "ada@example.com" });
   });
 
-  it("shows an error that a Field gets as a prop", () => {
+  it("shows an error that a FormField gets as a prop", () => {
     renderIn(
       mode,
-      <Field label="Name" error="Too short.">
+      <FormField label="Name" error="Too short.">
         <Input />
-      </Field>,
+      </FormField>,
     );
     expect(screen.getByRole("alert").textContent).toBe("Too short.");
   });
@@ -382,13 +382,13 @@ describe("useToast", () => {
   });
 });
 
-describe("Field", () => {
+describe("FormField", () => {
   it("marks a native control as invalid through aria-invalid", () => {
     renderIn(
       "light",
-      <Field label="Code" error="Wrong code.">
+      <FormField label="Code" error="Wrong code.">
         <input />
-      </Field>,
+      </FormField>,
     );
     const input = screen.getByRole("textbox", { name: "Code" });
     expect(input.getAttribute("aria-invalid")).toBe("true");
