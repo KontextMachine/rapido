@@ -27,7 +27,7 @@
   },
   "packageManager": "pnpm@11.28.5",
   "scripts": {
-    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json && node -e \"fs.copyFileSync('src/ui/styles.css', 'dist/ui/styles.css')\"",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json && node -e \"require('node:fs').copyFileSync('src/ui/styles.css', 'dist/ui/styles.css')\"",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
