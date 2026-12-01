@@ -1,0 +1,18 @@
+/**
+ * The types of the virtual modules that Rapido supplies to a prototype.
+ *
+ * Add `/// <reference types="rapido/client" />` to a file of the prototype, or add
+ * `"rapido/client"` to `compilerOptions.types` in its `tsconfig.json`.
+ */
+
+declare module "virtual:rapido/routes" {
+  import type { RouteEntry, RouteTable, RouteView } from "rapido";
+
+  /** The routes that the files in `pages/` define. */
+  export const routes: readonly RouteEntry[];
+  /** The view of `pages/404`, or `null` if the prototype has none. */
+  export const notFound: RouteView | null;
+  /** The route table. Give it to `<Router routes={...} />`. */
+  const table: RouteTable;
+  export default table;
+}
