@@ -1,414 +1,323 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState, type ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import type { ReactElement, ReactNode } from "react";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
+import { stubBrowserApis } from "../browser-stubs.test-utils.js";
+import { ThemeProvider, useTheme, type ThemeMode } from "../theme/index.js";
 import {
-  AppShell,
   Avatar,
+  AvatarFallback,
   Badge,
   Button,
   Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
   Checkbox,
-  FormField,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
   Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
   Input,
-  Modal,
+  Label,
   Select,
-  SideNav,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Separator,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  Sidebar,
+  SidebarContent,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  Skeleton,
   Switch,
   Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableRow,
   Textarea,
-  ThemeProvider,
-  ToastProvider,
+  Toaster,
   Tooltip,
-  initials,
-  useToast,
-  type FormValues,
-  type ThemeMode,
-} from "../../index.js";
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  toast,
+  useForm,
+} from "./index.js";
 
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+beforeAll(stubBrowserApis);
+afterEach(cleanup);
 
-function renderIn(mode: ThemeMode, ui: ReactNode) {
-  return render(<ThemeProvider defaultMode={mode}>{ui}</ThemeProvider>);
+function SignupForm(): ReactNode {
+  const form = useForm<{ name: string }>({ defaultValues: { name: "" } });
+  return (
+    <Form {...form}>
+      <form onSubmit={(event) => void form.handleSubmit(() => undefined)(event)}>
+        <FormField
+          control={form.control}
+          name="name"
+          rules={{ required: "Enter your name." }}
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Name</FormLabel>
+              <FormControl>
+                <Input {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <Button type="submit">Send</Button>
+      </form>
+    </Form>
+  );
 }
 
-describe("component styles", () => {
-  it("adds one style sheet for many components", () => {
-    renderIn(
-      "light",
+/** Each case renders one component and returns the element to check. */
+const cases: readonly [string, () => ReactElement, () => HTMLElement][] = [
+  ["Button", () => <Button>Save</Button>, () => screen.getByRole("button", { name: "Save" })],
+  [
+    "Input",
+    () => <Input aria-label="Search" />,
+    () => screen.getByRole("textbox", { name: "Search" }),
+  ],
+  [
+    "Textarea",
+    () => <Textarea aria-label="Notes" />,
+    () => screen.getByRole("textbox", { name: "Notes" }),
+  ],
+  [
+    "Label",
+    () => (
       <>
-        <Button>One</Button>
-        <Button>Two</Button>
-        <Badge>Three</Badge>
-      </>,
-    );
-    const sheets = document.head.querySelectorAll('style[data-href~="rapido-components"]');
-    expect(sheets).toHaveLength(1);
-    expect(sheets[0]?.textContent).toContain("var(--rapido-color-primary)");
-  });
-});
+        <Label htmlFor="label-input">Email</Label>
+        <Input id="label-input" />
+      </>
+    ),
+    () => screen.getByRole("textbox", { name: "Email" }),
+  ],
+  [
+    "Select",
+    () => (
+      <Select defaultValue="editor">
+        <SelectTrigger aria-label="Role">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="admin">Admin</SelectItem>
+          <SelectItem value="editor">Editor</SelectItem>
+        </SelectContent>
+      </Select>
+    ),
+    () => screen.getByRole("combobox", { name: "Role" }),
+  ],
+  [
+    "Checkbox",
+    () => <Checkbox aria-label="Remember me" />,
+    () => screen.getByRole("checkbox", { name: "Remember me" }),
+  ],
+  [
+    "Switch",
+    () => <Switch aria-label="Notifications" />,
+    () => screen.getByRole("switch", { name: "Notifications" }),
+  ],
+  [
+    "Card",
+    () => (
+      <Card>
+        <CardHeader>
+          <CardTitle>Plan</CardTitle>
+        </CardHeader>
+        <CardContent>Team</CardContent>
+      </Card>
+    ),
+    () => screen.getByText("Plan"),
+  ],
+  [
+    "Table",
+    () => (
+      <Table>
+        <TableCaption>Users</TableCaption>
+        <TableBody>
+          <TableRow>
+            <TableCell>Ada</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    ),
+    () => screen.getByRole("table", { name: "Users" }),
+  ],
+  ["Badge", () => <Badge>New</Badge>, () => screen.getByText("New")],
+  [
+    "Avatar",
+    () => (
+      <Avatar>
+        <AvatarFallback>AL</AvatarFallback>
+      </Avatar>
+    ),
+    () => screen.getByText("AL"),
+  ],
+  [
+    "Separator",
+    () => <Separator decorative={false} />,
+    () => screen.getByRole("separator"),
+  ],
+  [
+    "Skeleton",
+    () => <Skeleton data-testid="skeleton" />,
+    () => screen.getByTestId("skeleton"),
+  ],
+  [
+    "Dialog",
+    () => (
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Delete project</DialogTitle>
+          <DialogDescription>You cannot undo this action.</DialogDescription>
+        </DialogContent>
+      </Dialog>
+    ),
+    () => screen.getByRole("dialog", { name: "Delete project" }),
+  ],
+  [
+    "Sheet",
+    () => (
+      <Sheet open>
+        <SheetContent>
+          <SheetTitle>Filters</SheetTitle>
+          <SheetDescription>Choose the filters.</SheetDescription>
+        </SheetContent>
+      </Sheet>
+    ),
+    () => screen.getByRole("dialog", { name: "Filters" }),
+  ],
+  [
+    "Tooltip",
+    () => (
+      <TooltipProvider>
+        <Tooltip open>
+          <TooltipTrigger>Help</TooltipTrigger>
+          <TooltipContent>A short help text</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    ),
+    () => screen.getByRole("tooltip"),
+  ],
+  [
+    "Sidebar",
+    () => (
+      <SidebarProvider>
+        <Sidebar>
+          <SidebarContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton isActive>Home</SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarContent>
+        </Sidebar>
+        <SidebarTrigger />
+      </SidebarProvider>
+    ),
+    () => screen.getByRole("button", { name: "Home" }),
+  ],
+  ["Form", () => <SignupForm />, () => screen.getByRole("textbox", { name: "Name" })],
+];
 
 describe.each<ThemeMode>(["light", "dark"])("in the %s theme", (mode) => {
-  it("renders a Button with its variant and size", () => {
-    const onClick = vi.fn();
-    renderIn(
-      mode,
-      <Button variant="danger" size="sm" onClick={onClick}>
-        Delete
-      </Button>,
-    );
-    const button = screen.getByRole("button", { name: "Delete" });
-    expect(button.dataset["variant"]).toBe("danger");
-    expect(button.dataset["size"]).toBe("sm");
-    expect(button.getAttribute("type")).toBe("button");
-    expect(button.closest("[data-rapido-theme]")?.getAttribute("data-rapido-theme")).toBe(mode);
-    fireEvent.click(button);
-    expect(onClick).toHaveBeenCalledOnce();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <ThemeProvider defaultMode={mode}>{children}</ThemeProvider>
+  );
+
+  it.each(cases)("renders %s", (_name, element, find) => {
+    render(element(), { wrapper });
+    expect(find()).toBeTruthy();
+    expect(document.documentElement.classList.contains("dark")).toBe(mode === "dark");
   });
 
-  it("renders the text controls", () => {
-    renderIn(
-      mode,
-      <>
-        <Input aria-label="Name" invalid defaultValue="x" />
-        <Textarea aria-label="Notes" />
-        <Select aria-label="Role" placeholder="Choose" defaultValue="" options={["A", { value: "b", label: "B" }]} />
-      </>,
-    );
+  it("renders a toast in the Toaster", async () => {
+    render(<Toaster />, { wrapper });
+    toast("Saved");
+    expect(await screen.findByText("Saved")).toBeTruthy();
+    const toaster = document.querySelector("[data-sonner-toaster]");
+    expect(toaster?.getAttribute("data-sonner-theme")).toBe(mode);
+  });
+});
+
+describe("Form", () => {
+  it("shows the message of a failed rule", async () => {
+    render(<SignupForm />);
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByText("Enter your name.")).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Name" }).getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByRole("textbox", { name: "Notes" }).tagName).toBe("TEXTAREA");
-    const select = screen.getByRole("combobox", { name: "Role" });
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
-      "Choose",
-      "A",
-      "B",
-    ]);
-    fireEvent.change(select, { target: { value: "b" } });
-    expect((select as HTMLSelectElement).value).toBe("b");
+  });
+});
+
+describe("Button", () => {
+  it("applies the classes of its variant", () => {
+    render(<Button variant="destructive">Delete</Button>);
+    expect(screen.getByRole("button", { name: "Delete" }).className).toContain("bg-destructive");
+  });
+});
+
+describe("ThemeProvider", () => {
+  it("toggles the dark class on the html element", () => {
+    const { result, rerender } = renderHook(() => useTheme(), {
+      wrapper: ({ children }: { children: ReactNode }) => <ThemeProvider>{children}</ThemeProvider>,
+    });
+    expect(result.current.mode).toBe("light");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    act(() => {
+      result.current.toggleMode();
+    });
+    rerender();
+    expect(result.current.mode).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    act(() => {
+      result.current.setMode("light");
+    });
+    rerender();
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 
-  it("renders a Checkbox and a Switch that toggle", () => {
-    renderIn(
-      mode,
+  it("removes the dark class when it unmounts", () => {
+    const { unmount } = render(<ThemeProvider defaultMode="dark" />);
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    unmount();
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+  });
+
+  it("makes useTheme() throw outside a provider", () => {
+    expect(() => renderHook(() => useTheme())).toThrow(/ThemeProvider/);
+  });
+
+  it("lets the components render without a provider", async () => {
+    render(
       <>
-        <Checkbox label="Agree" />
-        <Switch label="Dark" defaultChecked />
+        <Button>Save</Button>
+        <Toaster />
       </>,
     );
-    const checkbox = screen.getByRole("checkbox", { name: "Agree" });
-    fireEvent.click(screen.getByText("Agree"));
-    expect((checkbox as HTMLInputElement).checked).toBe(true);
-    const toggle = screen.getByRole("switch", { name: "Dark" });
-    expect((toggle as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(toggle);
-    expect((toggle as HTMLInputElement).checked).toBe(false);
-  });
-
-  it("renders a Card, a Badge and an Avatar", () => {
-    renderIn(
-      mode,
-      <Card title="Profile">
-        <Badge tone="success">Active</Badge>
-        <Avatar name="Ada Lovelace" />
-        <Avatar name="Alan Turing" src="https://example.com/a.png" />
-      </Card>,
-    );
-    expect(screen.getByRole("heading", { name: "Profile" })).toBeTruthy();
-    expect(screen.getByText("Active").dataset["tone"]).toBe("success");
-    expect(screen.getByRole("img", { name: "Ada Lovelace" }).textContent).toBe("AL");
-    const image = screen.getByRole("img", { name: "Alan Turing" });
-    const img = image.querySelector("img");
-    expect(img).not.toBeNull();
-    if (img !== null) {
-      fireEvent.error(img);
-    }
-    expect(image.textContent).toBe("AT");
-  });
-
-  it("renders a Table with custom cells and an empty state", () => {
-    const rows = [
-      { id: 1, name: "Ada", age: 36 },
-      { id: 2, name: "Alan", age: 41 },
-    ];
-    const { rerender } = renderIn(
-      mode,
-      <Table
-        caption="People"
-        rowKey={(row) => row.id}
-        rows={rows}
-        columns={[
-          { key: "name", header: "Name" },
-          { key: "age", header: "Age", render: (row) => `${String(row.age)} years` },
-        ]}
-      />,
-    );
-    expect(screen.getByRole("table", { name: "People" })).toBeTruthy();
-    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
-      "Name",
-      "Age",
-    ]);
-    expect(screen.getByText("41 years")).toBeTruthy();
-    rerender(
-      <ThemeProvider defaultMode={mode}>
-        <Table rows={[]} columns={[{ key: "name", header: "Name" }]} empty="Nothing here" />
-      </ThemeProvider>,
-    );
-    expect(screen.getByText("Nothing here")).toBeTruthy();
-  });
-
-  it("opens a Modal with the focus inside and closes it on Escape", () => {
-    function Demo() {
-      const [open, setOpen] = useState(false);
-      return (
-        <>
-          <Button
-            onClick={() => {
-              setOpen(true);
-            }}
-          >
-            Open
-          </Button>
-          <Modal
-            open={open}
-            title="Confirm"
-            onClose={() => {
-              setOpen(false);
-            }}
-            footer={<Button>OK</Button>}
-          >
-            Body text
-          </Modal>
-        </>
-      );
-    }
-    renderIn(mode, <Demo />);
-    const opener = screen.getByRole("button", { name: "Open" });
-    opener.focus();
-    fireEvent.click(opener);
-    const dialog = screen.getByRole("dialog", { name: "Confirm" });
-    expect(dialog.getAttribute("aria-modal")).toBe("true");
-    expect(document.activeElement).toBe(dialog);
-    const portalRoot = dialog.closest("[data-rapido-theme]");
-    expect(portalRoot?.getAttribute("data-rapido-theme")).toBe(mode);
-    expect((portalRoot as HTMLElement).style.getPropertyValue("--rapido-color-surface")).not.toBe("");
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(opener);
-  });
-
-  it("closes a Modal on a click on the overlay", () => {
-    const onClose = vi.fn();
-    renderIn(
-      mode,
-      <Modal open onClose={onClose}>
-        Body
-      </Modal>,
-    );
-    const overlay = screen.getByRole("dialog").parentElement;
-    expect(overlay).not.toBeNull();
-    if (overlay !== null) {
-      fireEvent.mouseDown(overlay);
-    }
-    expect(onClose).toHaveBeenCalledOnce();
-    fireEvent.mouseDown(screen.getByText("Body"));
-    expect(onClose).toHaveBeenCalledOnce();
-  });
-
-  it("shows a Toast and closes it after its duration", () => {
-    vi.useFakeTimers();
-    function Demo() {
-      const toast = useToast();
-      return (
-        <Button
-          onClick={() => {
-            toast.show({ title: "Saved", description: "All good", tone: "success", duration: 1000 });
-          }}
-        >
-          Save
-        </Button>
-      );
-    }
-    renderIn(
-      mode,
-      <ToastProvider>
-        <Demo />
-      </ToastProvider>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    const status = screen.getByRole("status");
-    expect(status.textContent).toContain("Saved");
-    expect(status.closest("[data-rapido-theme]")?.getAttribute("data-rapido-theme")).toBe(mode);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(screen.queryByText("Saved")).toBeNull();
-  });
-
-  it("closes a Toast with its close button", () => {
-    function Demo() {
-      const toast = useToast();
-      return (
-        <Button
-          onClick={() => {
-            toast.show({ description: "Sticky", duration: 0 });
-          }}
-        >
-          Show
-        </Button>
-      );
-    }
-    renderIn(
-      mode,
-      <ToastProvider>
-        <Demo />
-      </ToastProvider>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Show" }));
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(screen.queryByText("Sticky")).toBeNull();
-  });
-
-  it("shows a Tooltip on focus and hides it on blur", () => {
-    renderIn(
-      mode,
-      <Tooltip content="Help text">
-        <Button>Info</Button>
-      </Tooltip>,
-    );
-    const button = screen.getByRole("button", { name: "Info" });
-    const tooltip = screen.getByRole("tooltip", { hidden: true });
-    expect(tooltip.hidden).toBe(true);
-    expect(button.getAttribute("aria-describedby")).toBe(tooltip.id);
-    fireEvent.focus(button);
-    expect(tooltip.hidden).toBe(false);
-    fireEvent.blur(button);
-    expect(tooltip.hidden).toBe(true);
-    fireEvent.mouseEnter(button.parentElement as HTMLElement);
-    expect(tooltip.hidden).toBe(false);
-  });
-
-  it("shows the validation messages of a Form and submits valid values", () => {
-    const onSubmit = vi.fn<(values: FormValues) => void>();
-    renderIn(
-      mode,
-      <Form
-        validate={(values) => ({
-          email: (values["email"] ?? "").includes("@") ? undefined : "Enter an email.",
-        })}
-        onSubmit={onSubmit}
-      >
-        <FormField label="Email" name="email" hint="Your work email." required>
-          <Input />
-        </FormField>
-        <Button type="submit">Send</Button>
-      </Form>,
-    );
-    const input = screen.getByRole("textbox", { name: /Email/ });
-    expect(input.getAttribute("name")).toBe("email");
-    expect(input.hasAttribute("required")).toBe(true);
-    expect(screen.getByText("Your work email.").id).toBe(input.getAttribute("aria-describedby"));
-
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(onSubmit).not.toHaveBeenCalled();
-    const error = screen.getByRole("alert");
-    expect(error.textContent).toBe("Enter an email.");
-    expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(input.getAttribute("aria-describedby")).toContain(error.id);
-    expect(document.activeElement).toBe(input);
-
-    fireEvent.change(input, { target: { value: "ada@example.com" } });
-    expect(screen.queryByRole("alert")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(onSubmit).toHaveBeenCalledOnce();
-    expect(onSubmit.mock.calls[0]?.[0]).toEqual({ email: "ada@example.com" });
-  });
-
-  it("shows an error that a FormField gets as a prop", () => {
-    renderIn(
-      mode,
-      <FormField label="Name" error="Too short.">
-        <Input />
-      </FormField>,
-    );
-    expect(screen.getByRole("alert").textContent).toBe("Too short.");
-  });
-
-  it("renders an AppShell with a header, a side navigation and content", () => {
-    renderIn(
-      mode,
-      <AppShell
-        title="My app"
-        actions={<Button>Sign out</Button>}
-        nav={
-          <SideNav
-            items={[
-              { label: "Home", href: "/", active: true },
-              { label: "Settings", href: "/settings" },
-            ]}
-          />
-        }
-      >
-        <p>Page content</p>
-      </AppShell>,
-    );
-    expect(screen.getByRole("banner").textContent).toContain("My app");
-    expect(screen.getByRole("navigation", { name: "Main" })).toBeTruthy();
-    expect(screen.getByRole("main").textContent).toBe("Page content");
-    expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Settings" }).hasAttribute("aria-current")).toBe(false);
-  });
-});
-
-describe("initials", () => {
-  it("returns up to two capital letters", () => {
-    expect(initials("ada lovelace byron")).toBe("AL");
-    expect(initials("  Grace ")).toBe("G");
-    expect(initials("")).toBe("");
-  });
-});
-
-describe("useToast", () => {
-  it("throws an error outside a ToastProvider", () => {
-    function Bad() {
-      useToast();
-      return null;
-    }
-    expect(() => render(<Bad />)).toThrow(/ToastProvider/);
-  });
-});
-
-describe("FormField", () => {
-  it("marks a native control as invalid through aria-invalid", () => {
-    renderIn(
+    toast("Done");
+    expect(await screen.findByText("Done")).toBeTruthy();
+    expect(document.querySelector("[data-sonner-toaster]")?.getAttribute("data-sonner-theme")).toBe(
       "light",
-      <FormField label="Code" error="Wrong code.">
-        <input />
-      </FormField>,
-    );
-    const input = screen.getByRole("textbox", { name: "Code" });
-    expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(input.hasAttribute("invalid")).toBe(false);
-  });
-});
-
-describe("Tooltip", () => {
-  it("keeps the aria-describedby value of the anchor", () => {
-    renderIn(
-      "light",
-      <Tooltip content="Help">
-        <button type="button" aria-describedby="other">
-          Info
-        </button>
-      </Tooltip>,
-    );
-    const tooltip = screen.getByRole("tooltip", { hidden: true });
-    expect(screen.getByRole("button", { name: "Info" }).getAttribute("aria-describedby")).toBe(
-      `other ${tooltip.id}`,
     );
   });
 });

@@ -67,8 +67,9 @@ export function generateRoutesModule(manifest: RouteManifest, pagesDir: string):
 }
 
 /** Write the source of `virtual:rapido/entry`. */
-function generateEntryModule(runtime: string): string {
-  return `import { createElement, StrictMode } from "react";
+function generateEntryModule(runtime: string, styles: string): string {
+  return `import ${JSON.stringify(normalizePath(styles))};
+import { createElement, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Router } from ${JSON.stringify(normalizePath(runtime))};
 import routes from ${JSON.stringify(ROUTES_MODULE)};
@@ -85,6 +86,8 @@ export interface RoutesPluginOptions {
   root: string;
   /** The absolute path of the router module that the default entry imports. */
   runtime: string;
+  /** The absolute path of the style sheet that the default entry imports. */
+  styles: string;
 }
 
 /**
@@ -115,7 +118,7 @@ export function rapidoRoutes(options: RoutesPluginOptions): Plugin {
         const manifest = createManifest(await listFiles(pagesDir));
         return generateRoutesModule(manifest, pagesDir);
       }
-      if (id === RESOLVED_ENTRY) return generateEntryModule(options.runtime);
+      if (id === RESOLVED_ENTRY) return generateEntryModule(options.runtime, options.styles);
       if (normalizePath(id) === normalizePath(indexHtml) && !hasOwnHtml()) return DEFAULT_HTML;
       return null;
     },
