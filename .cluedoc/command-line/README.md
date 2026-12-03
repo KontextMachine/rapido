@@ -98,9 +98,10 @@ starter template, gives the ignore file its real name, and writes the package na
 of the app. It reads the name and the version of Rapido from the package manifest,
 and it writes them as the dependency. It does not install the dependencies.
 
-The create command then prints the next steps. While the package manifest marks
-Rapido as private, npm does not have the package. So the command adds a note: install
-Rapido from the clone that runs the command.
+The create command then prints the next steps. If the package manifest marks Rapido
+as private, npm does not have the package. The command then adds a note: install
+Rapido from the clone that runs the command. A released Rapido is not private, so the
+note does not show.
 
 ## Conclusion
 
