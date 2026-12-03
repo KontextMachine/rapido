@@ -2,7 +2,16 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { defineModel, defineScenario, f, ScenarioProvider, useScenario } from "../index.js";
+import {
+  createFakeBackend,
+  defineModel,
+  defineScenario,
+  f,
+  FakeBackendProvider,
+  ScenarioProvider,
+  useQuery,
+  useScenario,
+} from "../index.js";
 
 const Project = defineModel("Project", {
   id: f.id().generate(({ index }) => `p${String(index + 1)}`),
@@ -114,5 +123,75 @@ describe("ScenarioProvider", () => {
 
   it("throws if useScenario() has no provider", () => {
     expect(() => render(<Projects />)).toThrow(/ScenarioProvider/);
+  });
+});
+
+function QueryPage() {
+  const { scenario, select } = useScenario();
+  const { data, isLoading } = useQuery(Project, { orderBy: { field: "id", direction: "asc" } });
+  return (
+    <div>
+      <p data-testid="query-scenario">{scenario.name}</p>
+      <p data-testid="query-state">{isLoading ? "loading" : "ready"}</p>
+      <p data-testid="query-total">{data?.total ?? "none"}</p>
+      <p data-testid="query-first">{data?.items[0]?.name ?? "none"}</p>
+      <button type="button" onClick={() => { select(scenario.name === "solo" ? "agency" : "solo"); }}>
+        Switch
+      </button>
+    </div>
+  );
+}
+
+describe("ScenarioProvider and the data hooks", () => {
+  it("lets useQuery read the scenario data with no other provider", async () => {
+    render(
+      <ScenarioProvider scenarios={[solo, agency]} backendOptions={{ latency: 0 }}>
+        <QueryPage />
+      </ScenarioProvider>,
+    );
+    await screen.findByText("Only project");
+    expect(screen.getByTestId("query-total").textContent).toBe("1");
+  });
+
+  it("makes a mounted useQuery read the new scenario after select(name)", async () => {
+    render(
+      <ScenarioProvider scenarios={[solo, agency]} backendOptions={{ latency: 0 }}>
+        <QueryPage />
+      </ScenarioProvider>,
+    );
+    await screen.findByText("Only project");
+
+    act(() => {
+      screen.getByText("Switch").click();
+    });
+    // The hook does not show the data of the old scenario after the change.
+    expect(screen.getByTestId("query-scenario").textContent).toBe("agency");
+    expect(screen.getByTestId("query-first").textContent).not.toBe("Only project");
+    await screen.findByText("12");
+    expect(screen.getByTestId("query-state").textContent).toBe("ready");
+
+    act(() => {
+      screen.getByText("Switch").click();
+    });
+    expect(await screen.findByText("Only project")).toBeDefined();
+    expect(screen.getByTestId("query-total").textContent).toBe("1");
+  });
+
+  it("keeps FakeBackendProvider usable with no ScenarioProvider", async () => {
+    const backend = createFakeBackend({
+      models: [Project],
+      initialData: { Project: [{ id: "p1", name: "Alone" }] },
+      latency: 0,
+    });
+    function Names() {
+      const { data } = useQuery(Project);
+      return <p>{data?.items.map((item) => item.name).join(",")}</p>;
+    }
+    render(
+      <FakeBackendProvider backend={backend}>
+        <Names />
+      </FakeBackendProvider>,
+    );
+    expect(await screen.findByText("Alone")).toBeDefined();
   });
 });

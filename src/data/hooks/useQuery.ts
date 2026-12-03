@@ -26,6 +26,7 @@ export interface QueryResult<T> {
 }
 
 interface FetchState<T> {
+  readonly collection: FakeCollection<Model>;
   readonly key: string;
   readonly data: T | undefined;
   readonly error: Error | undefined;
@@ -61,19 +62,20 @@ function useFetch<T>(
     // replace the result of a newer run.
     let current = true;
     setState((prev) =>
-      prev?.key === key
+      prev !== undefined && owns(prev, collection, key)
         ? { ...prev, fetching: true }
-        : { key, data: undefined, error: undefined, fetching: true },
+        : { collection, key, data: undefined, error: undefined, fetching: true },
     );
     readRef.current().then(
       (data) => {
-        if (current) setState({ key, data, error: undefined, fetching: false });
+        if (current) setState({ collection, key, data, error: undefined, fetching: false });
       },
       (error: unknown) => {
         if (!current) return;
         setState((prev) => ({
+          collection,
           key,
-          data: prev?.key === key ? prev.data : undefined,
+          data: prev !== undefined && owns(prev, collection, key) ? prev.data : undefined,
           error: toError(error),
           fetching: false,
         }));
@@ -88,8 +90,9 @@ function useFetch<T>(
     setNonce((value) => value + 1);
   }, []);
 
-  // Before the effect runs for a new key, the state still belongs to the old key.
-  const own = state?.key === key ? state : undefined;
+  // Before the effect runs for a new key or a new backend, the state still
+  // belongs to the old key or the old backend.
+  const own = state !== undefined && owns(state, collection, key) ? state : undefined;
   const isFetching = enabled && (own?.fetching ?? true);
   return {
     data: own?.data,
@@ -98,6 +101,15 @@ function useFetch<T>(
     isFetching,
     refetch,
   };
+}
+
+/**
+ * Return true if the state belongs to the collection and the key. A different
+ * collection comes from a different backend, for example after a scenario
+ * change. Its data does not apply.
+ */
+function owns<T>(state: FetchState<T>, collection: FakeCollection<Model>, key: string): boolean {
+  return state.key === key && state.collection === collection;
 }
 
 function toError(error: unknown): Error {
