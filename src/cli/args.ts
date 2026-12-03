@@ -10,6 +10,11 @@ export type CliArgs =
   | { kind: "help" }
   | { kind: "version" }
   | {
+      kind: "create";
+      /** The absolute path of the new app directory. */
+      dir: string;
+    }
+  | {
       kind: "command";
       command: Command;
       /** The absolute path of the prototype directory. */
@@ -28,10 +33,12 @@ export type CliArgs =
 
 /** The usage text of the `rapido` CLI. */
 export const USAGE = `Usage: rapido <command> [options]
+       rapido create <dir>
 
 Commands:
-  dev      Start the dev server for the prototype.
-  build    Write a production build of the prototype.
+  dev           Start the dev server for the prototype.
+  build         Write a production build of the prototype.
+  create <dir>  Create a new prototype in <dir>. The directory must be new or empty.
 
 Options:
   --root <dir>     The prototype directory. The default is the current directory.
@@ -54,6 +61,23 @@ export class CliArgsError extends Error {
 
 function isCommand(value: string): value is Command {
   return value === "dev" || value === "build";
+}
+
+/**
+ * Parse the arguments of `rapido create <dir>`.
+ *
+ * @param rest The positional arguments after `create`.
+ * @param values The options. The create command takes none of them.
+ */
+function parseCreate(rest: readonly string[], values: object, cwd: string): CliArgs {
+  const options = Object.keys(values);
+  if (options.length > 0) {
+    throw new CliArgsError(`The create command takes no options: --${options.join(", --")}.`);
+  }
+  const [dir, ...extra] = rest;
+  if (dir === undefined) throw new CliArgsError("Give the directory of the new prototype: rapido create <dir>.");
+  if (extra.length > 0) throw new CliArgsError(`Unexpected argument: ${extra.join(" ")}.`);
+  return { kind: "create", dir: path.resolve(cwd, dir) };
 }
 
 /**
@@ -90,7 +114,8 @@ export function parseArgs(argv: readonly string[], cwd: string = process.cwd()):
   if (values.version === true) return { kind: "version" };
 
   const [name, ...rest] = positionals;
-  if (name === undefined) throw new CliArgsError("Give a command: dev or build.");
+  if (name === undefined) throw new CliArgsError("Give a command: dev, build or create.");
+  if (name === "create") return parseCreate(rest, values, cwd);
   if (!isCommand(name)) throw new CliArgsError(`Unknown command: ${name}.`);
   if (rest.length > 0) throw new CliArgsError(`Unexpected argument: ${rest.join(" ")}.`);
 

@@ -20,7 +20,8 @@
   },
   "files": [
     "dist",
-    "client.d.ts"
+    "client.d.ts",
+    "templates"
   ],
   "engines": {
     "node": ">=20"
