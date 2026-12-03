@@ -17,6 +17,18 @@ declare module "virtual:rapido/routes" {
   export default table;
 }
 
+declare module "virtual:rapido/history" {
+  import type { RouterHistory } from "rapido";
+
+  /**
+   * The history that `--router` and `--base` select. Give it to
+   * `<Router history={...} />` in a prototype with its own entry. Each import gets the
+   * same instance.
+   */
+  const history: RouterHistory;
+  export default history;
+}
+
 declare module "virtual:rapido/scenarios" {
   import type { Scenario } from "rapido";
 

@@ -8,9 +8,12 @@ import { createManifest, listFiles, PAGE_EXTENSIONS, type RouteManifest } from "
 export const ROUTES_MODULE = "virtual:rapido/routes";
 /** The module that mounts the router. The default `index.html` loads it. */
 export const ENTRY_MODULE = "virtual:rapido/entry";
+/** The module that exports the history that `--router` and `--base` select. */
+export const HISTORY_MODULE = "virtual:rapido/history";
 
 const RESOLVED_ROUTES = `\0${ROUTES_MODULE}`;
 const RESOLVED_ENTRY = `\0${ENTRY_MODULE}`;
+const RESOLVED_HISTORY = `\0${HISTORY_MODULE}`;
 
 /** The `index.html` that Rapido serves if the prototype has none. */
 export const DEFAULT_HTML = `<!doctype html>
@@ -70,10 +73,25 @@ export function generateRoutesModule(manifest: RouteManifest, pagesDir: string):
 /** The place where the router keeps the location: the URL path or the URL fragment. */
 export type RouterMode = "browser" | "hash";
 
-/** Write the expression that creates the history of the default entry. */
-function historyExpression(router: RouterMode, base: string): string {
-  if (router === "hash") return "createHashHistory()";
-  return `createBrowserHistory({ base: ${JSON.stringify(base)} })`;
+/**
+ * Write the source of `virtual:rapido/history`.
+ *
+ * The default export is one history instance. Vite evaluates a module once, so each
+ * import of the module in the app gets the same instance.
+ *
+ * @param runtime The absolute path of the router module.
+ */
+export function generateHistoryModule(
+  runtime: string,
+  router: RouterMode = "browser",
+  base = "/",
+): string {
+  const factory = router === "hash" ? "createHashHistory" : "createBrowserHistory";
+  const args = router === "hash" ? "" : `{ base: ${JSON.stringify(base)} }`;
+  return `import { ${factory} } from ${JSON.stringify(normalizePath(runtime))};
+const history = ${factory}(${args});
+export default history;
+`;
 }
 
 /**
@@ -83,15 +101,14 @@ function historyExpression(router: RouterMode, base: string): string {
  *   prototype has no scenario.
  */
 function generateEntryModule(options: RoutesPluginOptions, scenarios: string | null): string {
-  const history = historyExpression(options.router ?? "browser", options.base ?? "/");
   const scenario = scenarioEntryParts(scenarios);
   return `import ${JSON.stringify(normalizePath(options.styles))};
 import { createElement, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserHistory, createHashHistory, Router } from ${JSON.stringify(normalizePath(options.runtime))};
+import { Router } from ${JSON.stringify(normalizePath(options.runtime))};
 import routes from ${JSON.stringify(ROUTES_MODULE)};
+import history from ${JSON.stringify(HISTORY_MODULE)};
 ${scenario.imports}
-const history = ${history};
 const container = document.getElementById("root");
 if (container === null) throw new Error("The page has no #root element.");
 const app = createElement(Router, { routes, history });
@@ -103,7 +120,7 @@ createRoot(container).render(createElement(StrictMode, null, ${scenario.wrap("ap
 export interface RoutesPluginOptions {
   /** The absolute path of the prototype directory. */
   root: string;
-  /** The absolute path of the router module that the default entry imports. */
+  /** The absolute path of the router module. The default entry and the history module import it. */
   runtime: string;
   /** The absolute path of the style sheet that the default entry imports. */
   styles: string;
@@ -112,7 +129,7 @@ export interface RoutesPluginOptions {
    * file in `scenarios/`, the default entry puts a `ScenarioProvider` around the router.
    */
   scenarios: string;
-  /** The history of the default entry. The default is `browser`. */
+  /** The history that `virtual:rapido/history` exports. The default is `browser`. */
   router?: RouterMode | undefined;
   /** The base path of the app. In the `browser` mode, the router removes it from each URL. */
   base?: string | undefined;
@@ -121,7 +138,8 @@ export interface RoutesPluginOptions {
 /**
  * Create the Vite plugin for the file-based routes.
  *
- * The plugin generates `virtual:rapido/routes` from `<root>/pages`. If the prototype has
+ * The plugin generates `virtual:rapido/routes` from `<root>/pages`, and
+ * `virtual:rapido/history` from the `router` and `base` options. If the prototype has
  * no `index.html`, the plugin also supplies a default page that mounts the router.
  */
 export function rapidoRoutes(options: RoutesPluginOptions): Plugin {
@@ -135,6 +153,7 @@ export function rapidoRoutes(options: RoutesPluginOptions): Plugin {
     resolveId(id) {
       if (id === ROUTES_MODULE) return RESOLVED_ROUTES;
       if (id === ENTRY_MODULE || id === `/${ENTRY_MODULE}`) return RESOLVED_ENTRY;
+      if (id === HISTORY_MODULE) return RESOLVED_HISTORY;
       // The build reads `<root>/index.html` as its input. Supply it if the file is absent.
       if (normalizePath(id) === normalizePath(indexHtml) && !hasOwnHtml()) return indexHtml;
       return null;
@@ -145,6 +164,9 @@ export function rapidoRoutes(options: RoutesPluginOptions): Plugin {
         this.addWatchFile(pagesDir);
         const manifest = createManifest(await listFiles(pagesDir));
         return generateRoutesModule(manifest, pagesDir);
+      }
+      if (id === RESOLVED_HISTORY) {
+        return generateHistoryModule(options.runtime, options.router, options.base);
       }
       if (id === RESOLVED_ENTRY) {
         const files = await listScenarioFiles(path.join(options.root, SCENARIOS_DIR));
