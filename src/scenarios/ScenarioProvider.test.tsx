@@ -74,6 +74,8 @@ function renderApp(initial?: string) {
 
 beforeEach(() => {
   localStorage.clear();
+  // select() writes ?scenario= to the URL. Each test starts with a clean URL.
+  window.history.replaceState(null, "", "/");
 });
 
 afterEach(() => {

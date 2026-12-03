@@ -22,6 +22,11 @@ export {
   type ScenarioProviderProps,
 } from "./ScenarioProvider.js";
 export {
+  ScenarioToolbar,
+  type ScenarioToolbarPosition,
+  type ScenarioToolbarProps,
+} from "./ScenarioToolbar.js";
+export {
   createScenarioAuth,
   scenarioAuthKey,
   type ScenarioAuth,

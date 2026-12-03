@@ -26,6 +26,8 @@ export interface ViteConfigOptions {
    * from any directory.
    */
   base?: string | undefined;
+  /** If `false`, the default entry does not show the scenario toolbar. The default is `true`. */
+  toolbar?: boolean | undefined;
 }
 
 /** Return the base path of the app, with a `/` at the end. */
@@ -91,6 +93,7 @@ export function createViteConfig(options: ViteConfigOptions): InlineConfig {
         scenarios: runtimeModule("scenarios/index"),
         router: options.router,
         base,
+        toolbar: options.toolbar,
       }),
       rapidoScenarios({ root: options.root }),
     ],

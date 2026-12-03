@@ -22,6 +22,8 @@ export type CliArgs =
       router?: RouterMode;
       /** The URL path where the app starts. It starts with `/`. */
       base?: string;
+      /** `false` if `--no-toolbar` is present. The default entry then hides the scenario toolbar. */
+      toolbar?: false;
     };
 
 /** The usage text of the `rapido` CLI. */
@@ -39,6 +41,8 @@ Options:
                    The default is hash for build and browser for dev.
   --base <path>    The URL path where the app starts, for example /my-proto/.
                    The default is ./ for a hash build and / in other cases.
+  --no-toolbar     Hide the scenario toolbar, for example for a demo.
+                   The ?scenario=<name> URL parameter still works.
   -h, --help       Show this text.
   -v, --version    Show the version.
 `;
@@ -72,6 +76,7 @@ export function parseArgs(argv: readonly string[], cwd: string = process.cwd()):
         "out-dir": { type: "string" },
         router: { type: "string" },
         base: { type: "string" },
+        "no-toolbar": { type: "boolean" },
         help: { type: "boolean", short: "h" },
         version: { type: "boolean", short: "v" },
       },
@@ -120,6 +125,8 @@ export function parseArgs(argv: readonly string[], cwd: string = process.cwd()):
     }
     result.base = values.base;
   }
+
+  if (values["no-toolbar"] === true) result.toolbar = false;
 
   return result;
 }

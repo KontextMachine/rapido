@@ -73,19 +73,27 @@ export function generateScenariosModule(files: readonly string[], dir: string): 
  *
  * @param runtime The absolute path of the scenarios runtime module, or `null` if
  *   the prototype has no scenario.
+ * @param toolbar If `true`, the entry also shows the `ScenarioToolbar`. The default is `true`.
  * @returns The import lines, and a function that wraps the app expression in a
  *   `ScenarioProvider`.
  */
-export function scenarioEntryParts(runtime: string | null): {
+export function scenarioEntryParts(
+  runtime: string | null,
+  toolbar = true,
+): {
   imports: string;
   wrap: (app: string) => string;
 } {
   if (runtime === null) return { imports: "", wrap: (app) => app };
+  const names = toolbar ? "ScenarioProvider, ScenarioToolbar" : "ScenarioProvider";
   return {
-    imports: `import { ScenarioProvider } from ${JSON.stringify(normalizePath(runtime))};
+    imports: `import { ${names} } from ${JSON.stringify(normalizePath(runtime))};
 import scenarios from ${JSON.stringify(SCENARIOS_MODULE)};
 `,
-    wrap: (app) => `createElement(ScenarioProvider, { scenarios }, ${app})`,
+    wrap: (app) =>
+      toolbar
+        ? `createElement(ScenarioProvider, { scenarios }, ${app}, createElement(ScenarioToolbar))`
+        : `createElement(ScenarioProvider, { scenarios }, ${app})`,
   };
 }
 

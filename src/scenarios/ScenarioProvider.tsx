@@ -2,12 +2,13 @@
  * The React side of the scenarios: `<ScenarioProvider>` and `useScenario()`.
  */
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FakeBackendProvider } from "../data/hooks/context.js";
 import type { FakeBackend } from "../data/store/backend.js";
 import { AuthProvider } from "./auth.js";
 import { createScenarioAuth, type ScenarioAuth } from "./auth-store.js";
 import { createScenarioBackend, pickScenario, type Scenario, type ScenarioBackendOptions } from "./scenario.js";
+import { chooseInitialScenario, readScenarioParam, unknownParamMessage, writeScenarioParam } from "./url.js";
 
 /** The value of `useScenario()`. */
 export interface ScenarioContextValue {
@@ -29,6 +30,8 @@ export interface ScenarioContextValue {
   readonly reset: () => void;
   /**
    * Make a different scenario active. The new scenario keeps its own saved data.
+   * The function also puts `?scenario=<name>` in the URL, so the URL opens the
+   * same scenario.
    *
    * @throws If no scenario has the name.
    */
@@ -43,7 +46,8 @@ export interface ScenarioProviderProps {
   readonly scenarios: readonly Scenario[];
   /**
    * The name of the scenario at the start. The default is the scenario with
-   * `default: true`, or the first scenario.
+   * `default: true`, or the first scenario. The `?scenario=<name>` URL parameter
+   * comes before this prop.
    */
   readonly initial?: string;
   /** The options of each backend, for example `latency`. Rapido reads them once. */
@@ -76,18 +80,29 @@ function activate(scenario: Scenario, options: ScenarioBackendOptions | undefine
  * The component also gives the login state of the active scenario to
  * `useCurrentUser()` and `useAuth()`. Each scenario keeps its own login.
  *
+ * At the start, the component reads the `?scenario=<name>` URL parameter. If no
+ * scenario has that name, the component writes a warning and ignores the parameter.
+ *
  * If the prototype has a `scenarios/` directory, the default entry puts this
  * component around the router.
  */
 export function ScenarioProvider({ scenarios, initial, backendOptions, children }: ScenarioProviderProps) {
   const options = useRef(backendOptions).current;
-  const [active, setActive] = useState<ActiveScenario>(() => {
-    return activate(pickScenario(scenarios, initial), options);
-  });
+  const [start] = useState(() => chooseInitialScenario(scenarios, initial, readScenarioParam()));
+  const [active, setActive] = useState<ActiveScenario>(() => activate(start.scenario, options));
+
+  // StrictMode runs each effect two times. The ref keeps the warning to one.
+  const warned = useRef(false);
+  useEffect(() => {
+    if (start.unknownParam === null || warned.current) return;
+    warned.current = true;
+    console.warn(unknownParamMessage(start.unknownParam, scenarios));
+  }, [start, scenarios]);
 
   const select = useCallback(
     (name: string) => {
       const scenario = pickScenario(scenarios, name);
+      writeScenarioParam(scenario.name);
       setActive((current) =>
         current.scenario === scenario ? current : activate(scenario, options),
       );

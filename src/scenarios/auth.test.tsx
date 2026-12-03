@@ -83,7 +83,8 @@ function click(name: string, role: "button" | "radio" = "button") {
 
 beforeEach(() => {
   localStorage.clear();
-  window.location.hash = "";
+  // `select()` writes `?scenario=` into the URL. Remove it, so that `initial` applies.
+  window.history.replaceState(null, "", "/");
 });
 
 afterEach(() => {
