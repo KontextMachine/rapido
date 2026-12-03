@@ -11,9 +11,11 @@
 
 /*
  * Tailwind scans the prototype root by default. The Rapido components are in the
- * installed package, outside that root, so this line adds them.
+ * installed package, outside that root, so these lines add them. The login
+ * screen of the personas is in `scenarios`.
  */
 @source "./components";
+@source "../scenarios";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -10,6 +10,7 @@ export {
   isScenario,
   pickScenario,
   scenarioNamespace,
+  type Persona,
   type Scenario,
   type ScenarioBackendOptions,
   type ScenarioOptions,
@@ -20,3 +21,20 @@ export {
   type ScenarioContextValue,
   type ScenarioProviderProps,
 } from "./ScenarioProvider.js";
+export {
+  createScenarioAuth,
+  scenarioAuthKey,
+  type ScenarioAuth,
+  type ScenarioAuthOptions,
+} from "./auth-store.js";
+export {
+  AuthProvider,
+  RequireLogin,
+  useAuth,
+  useCurrentUser,
+  type AuthProviderProps,
+  type AuthValue,
+  type CurrentUser,
+  type RequireLoginProps,
+} from "./auth.js";
+export { LoginScreen, type LoginScreenProps } from "./LoginScreen.js";
