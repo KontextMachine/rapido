@@ -23,10 +23,32 @@ write the real app with a real backend.
 
 The npm name of Rapido is `@kontextmachine/rapido`. The command is `rapido`.
 
-Rapido is not on npm yet. So you build it from a clone of this repository, and the
-new prototype installs Rapido from that clone.
+You need [Node.js](https://nodejs.org/) 20 or later.
 
-You need [Node.js](https://nodejs.org/) 20 or later, git and
+1. Create a new prototype. npx runs the one command of the package, `rapido`:
+
+       npx @kontextmachine/rapido create my-app
+
+2. Install the dependencies:
+
+       cd my-app
+       npm install
+
+3. Start the dev server, and open the URL that the command prints:
+
+       npm run dev
+
+   The dev server reloads the app when you add, change or remove a file.
+
+4. Write a static build to `dist/`. Any static file server can serve it:
+
+       npm run build
+
+Do not install the npm package `rapido`. It is a different package.
+
+### Use Rapido from a clone
+
+Use a clone if you change Rapido itself. You also need git and
 [pnpm](https://pnpm.io/). If you do not have pnpm, run `corepack enable`.
 
 1. Clone the repository, and build Rapido:
@@ -46,31 +68,8 @@ You need [Node.js](https://nodejs.org/) 20 or later, git and
        npm install ../rapido
 
    npm reads the name `@kontextmachine/rapido` from the `package.json` of the clone.
-   Until the first release, a plain `npm install` fails, because npm does not have
-   the package yet.
 
-4. Start the dev server, and open the URL that the command prints:
-
-       npm run dev
-
-   The dev server reloads the app when you add, change or remove a file.
-
-5. Write a static build to `dist/`, and serve it:
-
-       npm run build
-       ../rapido/node_modules/.bin/vite preview
-
-### After the first release
-
-After the first release on npm, one command creates a prototype. npx runs the one
-command of the package, `rapido`:
-
-    npx @kontextmachine/rapido create my-app
-    cd my-app
-    npm install
-    npm run dev
-
-Do not install the npm package `rapido`. It is a different package.
+4. Start the dev server with `npm run dev`, or write a build with `npm run build`.
 
 ## The example app
 

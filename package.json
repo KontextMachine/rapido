@@ -1,9 +1,16 @@
 {
   "name": "@kontextmachine/rapido",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A framework for web-app prototypes with a UI system, a fake backend and scenarios.",
-  "license": "UNLICENSED",
-  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KontextMachine/rapido.git"
+  },
+  "homepage": "https://github.com/KontextMachine/rapido#readme",
+  "bugs": {
+    "url": "https://github.com/KontextMachine/rapido/issues"
+  },
   "type": "module",
   "exports": {
     ".": {
@@ -23,6 +30,9 @@
     "client.d.ts",
     "templates"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=20"
   },
@@ -32,7 +42,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true"
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
+    "prepublishOnly": "pnpm lint && pnpm test && pnpm typecheck && pnpm build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

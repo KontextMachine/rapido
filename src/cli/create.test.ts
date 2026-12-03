@@ -7,7 +7,7 @@ import { CliArgsError, parseArgs } from "./args.js";
 import { runBuild } from "./commands.js";
 import { createApp, CreateError, DEFAULT_TEMPLATE, localSource, nextSteps, packageName } from "./create.js";
 import { main } from "./index.js";
-import { RAPIDO_ROOT, readRapidoPackage } from "./package-info.js";
+import { readRapidoPackage } from "./package-info.js";
 import { listFiles } from "./routes/manifest.js";
 
 interface AppPackage {
@@ -194,10 +194,9 @@ describe("nextSteps", () => {
 });
 
 describe("localSource", () => {
-  it("returns the root of this clone while the package is private", () => {
-    expect(readRapidoPackage().private).toBe(true);
-    expect(localSource()).toBe(RAPIDO_ROOT.replace(/[\\/]+$/, ""));
-    expect(existsSync(path.join(localSource() ?? "", "package.json"))).toBe(true);
+  it("returns nothing for a published package", () => {
+    expect(readRapidoPackage().private).toBe(false);
+    expect(localSource()).toBeUndefined();
   });
 });
 
@@ -210,7 +209,8 @@ describe("rapido create", () => {
     expect(existsSync(path.join(dir, "pages", "index.tsx"))).toBe(true);
     const text = out.mock.calls.join("");
     expect(text).toContain("npm install");
-    expect(text).toContain(`npm install ${localSource() ?? ""}`);
+    expect(text).toContain("npm run dev");
+    expect(text).not.toContain("not on npm");
   });
 
   it("exits with 1 and a clear error for a directory with content", async () => {
