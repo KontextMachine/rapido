@@ -432,17 +432,27 @@ fails, tell the user. Do not move or delete a pushed tag without the user's appr
 
 ### Publish to npm
 
-The tag push of step 9 starts `.github/workflows/release.yml`. That workflow publishes
-the package to npm with no further approval. Do not run `npm publish` in a local
-checkout.
+The tag push of step 9 starts `.github/workflows/release.yml`. That workflow stages
+the package on npm with `npm stage publish`. A staged version is not public. Do not
+run `npm publish` or `npm stage publish` in a local checkout.
 
-A tag push publishes, and npm keeps a published version forever. So push a `v*` tag
+The user makes the staged version public with `npm stage approve`. The approval needs
+2FA, so only the user can do it. An agent cannot approve a staged version.
+
+A staged version uses its version number, even before the approval. So push a `v*` tag
 only after the user asks for the release merge.
 
 1. Wait for the run: `gh run watch <run-id>`. Find the run ID with
    `gh run list --workflow release.yml`.
-2. Check that npm has the new version: `npm view @kontextmachine/rapido version`. A
-   new version can take a few minutes to show.
+2. Find the stage ID: `npm stage list @kontextmachine/rapido`.
+3. Give the user the approval command: `! npm stage approve <stage-id>`.
+4. After the approval, check that npm has the new version:
+   `npm view @kontextmachine/rapido version`. A new version can take a few minutes to
+   show.
+5. Create the GitHub release after npm has the new version.
+
+If the user does not want a staged version, the user rejects it with
+`npm stage reject <stage-id>`.
 
 The workflow stops in these conditions:
 
@@ -456,9 +466,11 @@ The workflow stops in these conditions:
 If the run fails, tell the user, and show the failed step. npm never takes the same
 version two times. So if a fix needs a new commit, release the next `PATCH` version.
 
-npm accepts the publish through a trusted publisher on npmjs.com. The trusted publisher
-names the file `release.yml` and the environment `npm`. If you rename either one, the
-publish fails. Only the user can change the trusted publisher.
+npm accepts the staged publish through a trusted publisher on npmjs.com. The trusted
+publisher names the file `release.yml` and the environment `npm`. It allows only
+`npm stage publish`, so a plain `npm publish` gets an `E403` error. If you rename the
+file or the environment, the publish fails. Only the user can change the trusted
+publisher.
 
 ### Hotfix
 
