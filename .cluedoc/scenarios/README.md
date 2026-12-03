@@ -8,6 +8,7 @@ sources:
   - src/scenarios/auth-store.ts
   - src/scenarios/auth.tsx
   - src/scenarios/LoginScreen.tsx
+  - src/scenarios/flow.ts
   - src/cli/scenarios/plugin.ts
 ---
 
@@ -23,6 +24,10 @@ flowchart TD
   provider --> backend["Fake backend of the scenario"]
   provider --> auth["Login state of the scenario"]
   auth --> guard["Login guard and login screen"]
+  provider --> flow["Flow runner of the scenario"]
+  flow -->|actions and checks| backend
+  flow -->|open a path| router["Router history"]
+  toolbar -->|next, back or restart| flow
 ```
 
 ## Abstract
@@ -53,7 +58,8 @@ A scenario holds these settings:
 - the fixed records, for example a user with a known key;
 - the personas, which are the fake users that can log in;
 - the persona that is logged in at the start, or no persona;
-- an optional flag that makes it the default scenario.
+- an optional flag that makes it the default scenario;
+- an optional flow, which is a guided list of steps.
 
 The scenario plugin finds each scenario file. It ignores a file with a name that
 starts with an underscore, so such a file can hold shared parts. If the prototype has
@@ -90,6 +96,37 @@ user record from the fake backend.
 The scenario toolbar floats in a corner of the app. It lists the scenarios, changes
 the active scenario, and resets the data. A build option hides the toolbar for a
 demo, but the URL parameter still works.
+
+### Flows
+
+A flow guides a person through a demo or a user test. Each step has a title and
+instructions. A step can also open a path, run an action when the flow reaches it,
+and hold a check. When the check returns true, the flow moves to the next step.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Step1: start, open the path, run the action
+  Step1 --> Step2: Next, or the check returns true
+  Step2 --> Step1: Back, open the path again, keep the data
+  Step2 --> Finished: Next, or the check returns true
+  Finished --> Step2: Back
+  Finished --> Step1: Restart, reset the data
+```
+
+The scenario provider makes one flow runner for each active scenario. The runner
+runs the check again after each change to the data, to the login and to the location.
+An epoch number guards the checks. A check that ends after a step change has no
+effect. The runner saves the step before the action runs. So a second start, for
+example in the React strict mode, does not run the action again.
+
+Back does not run the action again, so the data stays. On a step that the flow
+reaches by Back, the check must return false one time before a true result moves
+the flow on. Restart resets the scenario and goes to the first step.
+
+The runner saves the step of each scenario under its own key, so the step survives a
+reload. The default entry gives the router history to the scenario provider. Thus a
+step can open a path in the browser mode and in the hash mode. The toolbar shows the
+current step, and a hook gives the same state to a custom flow UI.
 
 ## Conclusion
 

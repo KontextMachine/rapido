@@ -55,5 +55,8 @@ describe("the team-tasks example", () => {
     expect(js).toContain("Website launch");
     expect(js).toContain("My open tasks");
     expect(js).toContain("Reset data");
+    // The flow of the busy scenario and the flow card of the toolbar.
+    expect(js).toContain("Finish the launch");
+    expect(js).toContain("You finished the flow.");
   }, 60_000);
 });

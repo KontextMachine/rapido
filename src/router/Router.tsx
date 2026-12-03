@@ -184,6 +184,10 @@ export function Link({ to, replace, onClick, target, ...rest }: LinkProps): Reac
  * Return the location and the navigate function, or `null` outside a `<Router>`.
  * Rapido uses this function inside the package. The router index does not export it.
  */
-export function useOptionalRouter(): { location: RouterLocation; navigate: NavigateFunction } | null {
+export function useOptionalRouter(): {
+  history: RouterHistory;
+  location: RouterLocation;
+  navigate: NavigateFunction;
+} | null {
   return useContext(RouterContext);
 }

@@ -17,7 +17,9 @@ export {
 } from "./scenario.js";
 export {
   ScenarioProvider,
+  useFlow,
   useScenario,
+  type FlowValue,
   type ScenarioContextValue,
   type ScenarioProviderProps,
 } from "./ScenarioProvider.js";
@@ -42,4 +44,15 @@ export {
   type CurrentUser,
   type RequireLoginProps,
 } from "./auth.js";
+export {
+  checkFlow,
+  createFlowRunner,
+  scenarioFlowKey,
+  type Flow,
+  type FlowContext,
+  type FlowRunner,
+  type FlowRunnerOptions,
+  type FlowSnapshot,
+  type FlowStep,
+} from "./flow.js";
 export { LoginScreen, type LoginScreenProps } from "./LoginScreen.js";

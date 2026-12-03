@@ -137,7 +137,8 @@ export function createScenarioAuth(scenario: Scenario, options: ScenarioAuthOpti
   };
 }
 
-function defaultStorage(): FakeStorage | undefined {
+/** Return `globalThis.localStorage`, or `undefined` if the runtime has none or blocks it. */
+export function defaultStorage(): FakeStorage | undefined {
   try {
     // Node has no `localStorage`, and a browser can block access to it.
     return (globalThis as { localStorage?: FakeStorage }).localStorage ?? undefined;

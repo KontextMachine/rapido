@@ -44,14 +44,14 @@ describe("scenarioEntryParts and the toolbar", () => {
     const parts = scenarioEntryParts("/rapido/scenarios/index.ts");
     expect(parts.imports).toContain('import { ScenarioProvider, ScenarioToolbar } from "/rapido/scenarios/index.ts";');
     expect(parts.wrap("app")).toBe(
-      "createElement(ScenarioProvider, { scenarios }, app, createElement(ScenarioToolbar))",
+      "createElement(ScenarioProvider, { scenarios, history }, app, createElement(ScenarioToolbar))",
     );
   });
 
   it("removes the toolbar if toolbar is false", () => {
     const parts = scenarioEntryParts("/rapido/scenarios/index.ts", false);
     expect(parts.imports).not.toContain("ScenarioToolbar");
-    expect(parts.wrap("app")).toBe("createElement(ScenarioProvider, { scenarios }, app)");
+    expect(parts.wrap("app")).toBe("createElement(ScenarioProvider, { scenarios, history }, app)");
   });
 });
 

@@ -6,6 +6,7 @@
 import { generateData, hash, type GenerateDataOptions, type GenerateOverrides, type GeneratedData } from "../data/generate/generate.js";
 import type { Model } from "../data/model.js";
 import { createFakeBackend, type FakeBackend, type FakeCallOptions, type FakeStorage } from "../data/store/backend.js";
+import { checkFlow, type Flow } from "./flow.js";
 
 /**
  * A persona: a fake user that can log in to the prototype. The login screen
@@ -74,6 +75,11 @@ export interface ScenarioOptions<M extends Model = Model> {
   readonly currentUser?: string | null;
   /** If `true`, the prototype starts with this scenario. The default is the first scenario. */
   readonly default?: boolean;
+  /**
+   * A guided list of steps for a demo or a user test. The scenario toolbar shows
+   * the current step. See `Flow` and `useFlow()`.
+   */
+  readonly flow?: Flow;
 }
 
 /** A scenario: a preset of data and state. `defineScenario()` makes it. */
@@ -110,6 +116,7 @@ export function defineScenario<const M extends Model>(options: ScenarioOptions<M
     throw new Error(`defineScenario: the scenario "${options.name}" needs at least one model in "models".`);
   }
   if (options.personas !== undefined) checkPersonas(options);
+  if (options.flow !== undefined) checkFlow(options.flow, `defineScenario: the scenario "${options.name}"`);
   const scenario = Object.freeze({ ...options });
   defined.add(scenario);
   return scenario;
