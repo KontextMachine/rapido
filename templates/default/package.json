@@ -7,6 +7,6 @@
     "build": "rapido build"
   },
   "dependencies": {
-    "rapido": "*"
+    "@kontextmachine/rapido": "*"
   }
 }

@@ -1,5 +1,5 @@
-import type { LayoutProps } from "rapido";
-import { Link } from "rapido";
+import type { LayoutProps } from "@kontextmachine/rapido";
+import { Link } from "@kontextmachine/rapido";
 
 export default function RootLayout({ children }: LayoutProps) {
   return (

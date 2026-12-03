@@ -11,7 +11,7 @@ import {
   useMutation,
   useQuery,
   useScenario,
-} from "rapido";
+} from "@kontextmachine/rapido";
 import { Project, Task } from "../models.js";
 
 /** The home page: the list of projects. */

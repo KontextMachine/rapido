@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import type { InlineConfig } from "vite";
+import { readRapidoPackage } from "./package-info.js";
 import { rapidoRoutes, type RouterMode } from "./routes/plugin.js";
 import { rapidoScenarios } from "./scenarios/plugin.js";
 
@@ -42,6 +43,11 @@ function resolveBase(options: Pick<ViteConfigOptions, "mode" | "router" | "base"
 
 const require = createRequire(import.meta.url);
 
+/** Escape each character that a regular expression reads as syntax. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /** Find the directory of a package that Rapido depends on. */
 function packageDir(name: string): string {
   return path.dirname(require.resolve(`${name}/package.json`));
@@ -76,6 +82,7 @@ function stylesFile(): string {
  */
 export function createViteConfig(options: ViteConfigOptions): InlineConfig {
   const base = resolveBase(options);
+  const { name } = readRapidoPackage();
   const config: InlineConfig = {
     root: options.root,
     mode: options.mode,
@@ -99,15 +106,16 @@ export function createViteConfig(options: ViteConfigOptions): InlineConfig {
     ],
     resolve: {
       // The developer installs only Rapido. So the prototype gets React from Rapido.
-      alias: {
-        react: packageDir("react"),
-        "react-dom": packageDir("react-dom"),
-        // A prototype with its own entry imports the style sheet by this name. This
-        // alias comes before `rapido`, because `rapido` also matches `rapido/...`.
-        "rapido/styles.css": stylesFile(),
-        // The prototype and the default entry must use one copy of the router.
-        rapido: runtimeModule("index"),
-      },
+      alias: [
+        { find: "react", replacement: packageDir("react") },
+        { find: "react-dom", replacement: packageDir("react-dom") },
+        // A prototype with its own entry imports the style sheet by this name.
+        { find: `${name}/styles.css`, replacement: stylesFile() },
+        // The prototype and the default entry must use one copy of the router. The
+        // pattern matches only the exact package name. The bare name `rapido` gets no
+        // alias, because it is the name of a different package on npm.
+        { find: new RegExp(`^${escapeRegExp(name)}$`), replacement: runtimeModule("index") },
+      ],
       dedupe: ["react", "react-dom"],
     },
     build: {

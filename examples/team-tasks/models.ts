@@ -1,4 +1,4 @@
-import { defineModel, f, type InferRecord, type Model } from "rapido";
+import { defineModel, f, type InferRecord, type Model } from "@kontextmachine/rapido";
 
 /** A member of the team. A persona logs in as one user. */
 export const User = defineModel("User", {

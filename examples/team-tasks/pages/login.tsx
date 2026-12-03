@@ -1,4 +1,4 @@
-import { LoginScreen } from "rapido";
+import { LoginScreen } from "@kontextmachine/rapido";
 
 export default function LoginPage() {
   return (

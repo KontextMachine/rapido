@@ -28,7 +28,7 @@ import {
   useParams,
   useQuery,
   useRecord,
-} from "rapido";
+} from "@kontextmachine/rapido";
 import { Project, Task, User, type UserRecord } from "../../models.js";
 
 const priorityVariant = { high: "destructive", medium: "default", low: "secondary" } as const;

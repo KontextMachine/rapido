@@ -1,4 +1,4 @@
-import { Button, useNavigate } from "rapido";
+import { Button, useNavigate } from "@kontextmachine/rapido";
 
 export default function NotFoundPage() {
   const navigate = useNavigate();

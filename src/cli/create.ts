@@ -1,6 +1,7 @@
 import { cp, mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { RAPIDO_ROOT, readRapidoPackage } from "./package-info.js";
 
 /**
  * The directory of the default template.
@@ -9,9 +10,6 @@ import { fileURLToPath } from "node:url";
  * template is at `templates/default/` in the package root, so both paths are the same.
  */
 export const DEFAULT_TEMPLATE = fileURLToPath(new URL("../../templates/default", import.meta.url));
-
-/** The `package.json` of Rapido. It has the same path relative to `src/cli/` and `dist/cli/`. */
-const RAPIDO_PACKAGE_JSON = new URL("../../package.json", import.meta.url);
 
 /**
  * The files of the template with a different name in the new app.
@@ -34,12 +32,8 @@ export interface CreateOptions {
   template?: string;
   /** The version of Rapido for the dependency. The default is the version in Rapido's `package.json`. */
   version?: string;
-}
-
-/** Read the version from Rapido's own `package.json`. */
-export async function readRapidoVersion(): Promise<string> {
-  const pkg = JSON.parse(await readFile(RAPIDO_PACKAGE_JSON, "utf8")) as { version: string };
-  return pkg.version;
+  /** The npm name of Rapido for the dependency. The default is the name in Rapido's `package.json`. */
+  name?: string;
 }
 
 /**
@@ -82,7 +76,7 @@ async function checkTarget(dir: string): Promise<void> {
  * Create a new prototype from the template.
  *
  * The function copies the template to `dir`, gives `.gitignore` its name, and writes
- * the package name and the Rapido version into `package.json`. It does not install the
+ * the package name and the Rapido dependency into `package.json`. It does not install the
  * dependencies.
  *
  * @throws {CreateError} If `dir` is a file or a directory with content.
@@ -90,7 +84,9 @@ async function checkTarget(dir: string): Promise<void> {
 export async function createApp(options: CreateOptions): Promise<void> {
   const { dir } = options;
   const template = options.template ?? DEFAULT_TEMPLATE;
-  const version = options.version ?? (await readRapidoVersion());
+  const rapido = readRapidoPackage();
+  const version = options.version ?? rapido.version;
+  const name = options.name ?? rapido.name;
 
   await checkTarget(dir);
   await mkdir(dir, { recursive: true });
@@ -115,8 +111,26 @@ export async function createApp(options: CreateOptions): Promise<void> {
     dependencies?: Record<string, string>;
   };
   pkg.name = packageName(dir);
-  pkg.dependencies = { ...pkg.dependencies, rapido: `^${version}` };
+  pkg.dependencies = { ...pkg.dependencies, [name]: `^${version}` };
   await writeFile(pkgFile, `${JSON.stringify(pkg, null, 2)}\n`);
+}
+
+/**
+ * Return the source that `npm install` must use while Rapido is not on npm.
+ *
+ * A private package is not on npm. So the new app must install Rapido from the clone
+ * that runs this command. If Rapido is on npm, the function returns `undefined`.
+ */
+export function localSource(): string | undefined {
+  return readRapidoPackage().private ? RAPIDO_ROOT.replace(/[\\/]+$/, "") : undefined;
+}
+
+/**
+ * Quote a path for a POSIX shell, if it holds a character that the shell reads. A user
+ * copies each step into a shell.
+ */
+function shellQuote(text: string): string {
+  return /^[\w./-]+$/.test(text) ? text : `'${text.replace(/'/g, "'\\''")}'`;
 }
 
 /**
@@ -124,19 +138,27 @@ export async function createApp(options: CreateOptions): Promise<void> {
  *
  * @param dir The absolute path of the new app.
  * @param cwd The current directory. The `cd` step uses a path relative to it.
+ * @param source The local directory of Rapido, if Rapido is not on npm. The text then
+ *   tells the user to install Rapido from that directory.
  */
-export function nextSteps(dir: string, cwd: string = process.cwd()): string {
+export function nextSteps(dir: string, cwd: string = process.cwd(), source?: string): string {
   const relative = path.relative(cwd, dir);
   const target = relative === "" ? "." : relative.startsWith("..") ? dir : relative;
-  // A user copies the line into a shell. So quote each character that the shell reads.
-  const quoted = /^[\w./-]+$/.test(target) ? target : `'${target.replace(/'/g, "'\\''")}'`;
+  const note =
+    source === undefined
+      ? ""
+      : `
+Rapido is not on npm yet, so a plain \`npm install\` fails. Until the first release,
+install Rapido from its clone in place of \`npm install\`:
+  npm install ${shellQuote(source)}
+`;
   return `Rapido created a new prototype in ${dir}.
 
 Next steps:
-  cd ${quoted}
+  cd ${shellQuote(target)}
   npm install
   npm run dev
 
 The dev script runs \`rapido dev\`.
-`;
+${note}`;
 }

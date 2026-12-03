@@ -1,4 +1,4 @@
-import { Button } from "rapido";
+import { Button } from "@kontextmachine/rapido";
 
 export default function HomePage() {
   return (

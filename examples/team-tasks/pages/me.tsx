@@ -1,4 +1,4 @@
-import { Badge, Card, CardContent, CardHeader, CardTitle, Link, useCurrentUser, useQuery } from "rapido";
+import { Badge, Card, CardContent, CardHeader, CardTitle, Link, useCurrentUser, useQuery } from "@kontextmachine/rapido";
 import { Task, type UserRecord } from "../models.js";
 
 /** The tasks of the user that is logged in. */

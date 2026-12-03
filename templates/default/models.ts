@@ -1,4 +1,4 @@
-import { defineModel, f } from "rapido";
+import { defineModel, f } from "@kontextmachine/rapido";
 
 /** A task in the to-do list. */
 export const Task = defineModel("Task", {

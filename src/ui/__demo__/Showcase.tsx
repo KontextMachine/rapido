@@ -1,6 +1,6 @@
 /**
  * The sample page that shows each Rapido component. Render it inside a
- * `ThemeProvider`, and load `rapido/styles.css` for the styles.
+ * `ThemeProvider`, and load `@kontextmachine/rapido/styles.css` for the styles.
  */
 
 import type { ReactNode } from "react";

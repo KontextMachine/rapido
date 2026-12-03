@@ -1,4 +1,4 @@
-import { Link, Separator, type LayoutProps } from "rapido";
+import { Link, Separator, type LayoutProps } from "@kontextmachine/rapido";
 
 /** A nested layout. It wraps each page in `pages/projects/`, inside the root layout. */
 export default function ProjectsLayout({ children }: LayoutProps) {

@@ -1,5 +1,5 @@
 {
-  "name": "rapido",
+  "name": "@kontextmachine/rapido",
   "version": "0.0.0",
   "description": "A framework for web-app prototypes with a UI system, a fake backend and scenarios.",
   "license": "UNLICENSED",

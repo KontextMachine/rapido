@@ -10,7 +10,7 @@ import {
   useLocation,
   useTheme,
   type LayoutProps,
-} from "rapido";
+} from "@kontextmachine/rapido";
 import type { UserRecord } from "../models.js";
 
 /** The header of each page after the login. */

@@ -9,7 +9,7 @@ import {
   useMutation,
   useQuery,
   useScenario,
-} from "rapido";
+} from "@kontextmachine/rapido";
 import { Task } from "../models.js";
 
 export default function HomePage() {
