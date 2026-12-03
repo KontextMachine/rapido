@@ -2,11 +2,24 @@
  * The React side of the scenarios: `<ScenarioProvider>` and `useScenario()`.
  */
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { FakeBackendProvider } from "../data/hooks/context.js";
 import type { FakeBackend } from "../data/store/backend.js";
+import type { RouterHistory } from "../router/history.js";
+import { useOptionalRouter } from "../router/Router.js";
 import { AuthProvider } from "./auth.js";
 import { createScenarioAuth, type ScenarioAuth } from "./auth-store.js";
+import { createFlowRunner, type FlowRunner, type FlowSnapshot } from "./flow.js";
 import { createScenarioBackend, pickScenario, type Scenario, type ScenarioBackendOptions } from "./scenario.js";
 import { chooseInitialScenario, readScenarioParam, unknownParamMessage, writeScenarioParam } from "./url.js";
 
@@ -39,6 +52,7 @@ export interface ScenarioContextValue {
 }
 
 const ScenarioContext = createContext<ScenarioContextValue | null>(null);
+const FlowContext = createContext<FlowRunner | null>(null);
 
 /** The props of `<ScenarioProvider>`. */
 export interface ScenarioProviderProps {
@@ -52,6 +66,13 @@ export interface ScenarioProviderProps {
   readonly initial?: string;
   /** The options of each backend, for example `latency`. Rapido reads them once. */
   readonly backendOptions?: ScenarioBackendOptions;
+  /**
+   * The router history. A flow step with `navigate` opens its path through it,
+   * and the flow checks run again after each change of the location. The default
+   * entry gives the history of the router. If the provider is inside a
+   * `<Router>`, the default is the history of that router.
+   */
+  readonly history?: RouterHistory;
   readonly children?: ReactNode;
 }
 
@@ -59,6 +80,7 @@ interface ActiveScenario {
   readonly scenario: Scenario;
   readonly backend: FakeBackend;
   readonly auth: ScenarioAuth;
+  readonly flow: FlowRunner;
 }
 
 function activate(scenario: Scenario, options: ScenarioBackendOptions | undefined): ActiveScenario {
@@ -68,7 +90,13 @@ function activate(scenario: Scenario, options: ScenarioBackendOptions | undefine
     ...(options?.persist === undefined ? {} : { persist: options.persist }),
     ...(options?.storage === undefined ? {} : { storage: options.storage }),
   });
-  return { scenario, backend, auth };
+  const flow = createFlowRunner(scenario, {
+    backend,
+    auth,
+    ...(options?.persist === undefined ? {} : { persist: options.persist }),
+    ...(options?.storage === undefined ? {} : { storage: options.storage }),
+  });
+  return { scenario, backend, auth, flow };
 }
 
 /**
@@ -86,7 +114,7 @@ function activate(scenario: Scenario, options: ScenarioBackendOptions | undefine
  * If the prototype has a `scenarios/` directory, the default entry puts this
  * component around the router.
  */
-export function ScenarioProvider({ scenarios, initial, backendOptions, children }: ScenarioProviderProps) {
+export function ScenarioProvider({ scenarios, initial, backendOptions, history: historyProp, children }: ScenarioProviderProps) {
   const options = useRef(backendOptions).current;
   const [start] = useState(() => chooseInitialScenario(scenarios, initial, readScenarioParam()));
   const [active, setActive] = useState<ActiveScenario>(() => activate(start.scenario, options));
@@ -98,6 +126,15 @@ export function ScenarioProvider({ scenarios, initial, backendOptions, children 
     warned.current = true;
     console.warn(unknownParamMessage(start.unknownParam, scenarios));
   }, [start, scenarios]);
+
+  const router = useOptionalRouter();
+  const history = historyProp ?? router?.history ?? null;
+  useEffect(() => {
+    active.flow.start(history);
+    return () => {
+      active.flow.stop();
+    };
+  }, [active, history]);
 
   const select = useCallback(
     (name: string) => {
@@ -127,9 +164,11 @@ export function ScenarioProvider({ scenarios, initial, backendOptions, children 
 
   return (
     <ScenarioContext.Provider value={value}>
-      <FakeBackendProvider backend={active.backend}>
-        <AuthProvider auth={active.auth}>{children}</AuthProvider>
-      </FakeBackendProvider>
+      <FlowContext.Provider value={active.flow}>
+        <FakeBackendProvider backend={active.backend}>
+          <AuthProvider auth={active.auth}>{children}</AuthProvider>
+        </FakeBackendProvider>
+      </FlowContext.Provider>
     </ScenarioContext.Provider>
   );
 }
@@ -147,4 +186,53 @@ export function useScenario(): ScenarioContextValue {
     );
   }
   return value;
+}
+
+/** The value of `useFlow()`. */
+export interface FlowValue extends FlowSnapshot {
+  /** Go to the next step. After the last step, the flow is finished. */
+  readonly next: () => void;
+  /** Go to the earlier step and open its path again. The data does not change. */
+  readonly back: () => void;
+  /** Restore the data and the login of the active scenario, and go to step 1. */
+  readonly restart: () => void;
+}
+
+/**
+ * Return the flow of the active scenario, its current step and the functions
+ * that move through the steps. Use it to build your own flow UI. If the
+ * scenario has no flow, `flow` is `null`.
+ *
+ * @example
+ * const { flow, step, index, count, next } = useFlow();
+ * if (flow === null || step === null) return null;
+ * return <p>Step {index + 1} of {count}: {step.title} <button onClick={next}>Next</button></p>;
+ *
+ * @throws If no `<ScenarioProvider>` is above the component.
+ */
+export function useFlow(): FlowValue {
+  const runner = useContext(FlowContext);
+  if (runner === null) {
+    throw new Error(
+      "useFlow() needs a <ScenarioProvider>. Add a scenarios/ directory, or put a <ScenarioProvider> around the app.",
+    );
+  }
+  const subscribe = useCallback((listener: () => void) => runner.subscribe(listener), [runner]);
+  const read = useCallback(() => runner.snapshot(), [runner]);
+  const snapshot = useSyncExternalStore(subscribe, read, read);
+  return useMemo(
+    () => ({
+      ...snapshot,
+      next: () => {
+        runner.next();
+      },
+      back: () => {
+        runner.back();
+      },
+      restart: () => {
+        runner.restart();
+      },
+    }),
+    [runner, snapshot],
+  );
 }

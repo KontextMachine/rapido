@@ -180,7 +180,7 @@ import routes from "virtual:rapido/routes";
 import scenarios from "virtual:rapido/scenarios";
 
 createRoot(document.getElementById("root")!).render(
-  <ScenarioProvider scenarios={scenarios}>
+  <ScenarioProvider scenarios={scenarios} history={history}>
     <Router routes={routes} history={history} />
     <ScenarioToolbar />
   </ScenarioProvider>,
@@ -346,6 +346,7 @@ export default defineScenario({
 | `overrides` | Records to change or to add. An entry with a fixed `id` gives a record that a persona or a test can find. |
 | `personas`, `currentUser` | The fake users. See [Personas](#personas-and-login). |
 | `default` | If `true`, the prototype starts with this scenario. The default is the first file. |
+| `flow` | A guided list of steps. See [Flows](#flows). |
 
 The prototype selects a scenario in this order:
 
@@ -414,6 +415,82 @@ export default function Layout({ children }: LayoutProps) {
 
 The login survives a reload. Each scenario keeps its own login. **Reset data**
 restores the `currentUser` of the active scenario.
+
+## Flows
+
+A flow is a guided list of steps for a demo or a user test. A scenario can have one
+flow. The scenario toolbar shows the flow title, "Step N of M", the step title and
+its instructions.
+
+```ts
+import { defineScenario } from "rapido";
+import { models, Task } from "../models.js";
+
+export default defineScenario({
+  name: "busy",
+  models,
+  // ...
+  flow: {
+    title: "Finish the launch",
+    steps: [
+      {
+        title: "Log in as Ada",
+        instructions: "Choose Ada on the login screen.",
+        until: ({ user }) => user?.persona.id === "ada",
+      },
+      {
+        title: "Open the launch project",
+        instructions: "The app opens the project.",
+        navigate: "/projects/launch",
+      },
+      {
+        title: "Mark the task done",
+        instructions: "Tick 'Write the launch announcement'.",
+        enter: async ({ backend }) => {
+          await backend.collection(Task).update("first", { done: false });
+        },
+        until: async ({ backend }) => (await backend.collection(Task).get("first"))?.done === true,
+      },
+    ],
+  },
+});
+```
+
+| Step field | Use |
+| --- | --- |
+| `title` | The title of the step. |
+| `instructions` | The text that tells the user what to do. |
+| `navigate` | A path that the app opens when the flow reaches the step. It starts with `/`. |
+| `enter(ctx)` | An action that runs when the flow reaches the step, for example a data change. |
+| `until(ctx)` | A check. When it returns `true`, the flow moves to the next step by itself. It can be async. |
+
+`enter` and `until` get a context with these fields:
+
+| Field | Value |
+| --- | --- |
+| `backend` | The fake backend of the active scenario. |
+| `user` | `{ persona, user }` of the login, as `useCurrentUser()` returns it, or `null`. |
+| `location` | `{ pathname, search, hash }` of the current page. |
+| `navigate(to)` | Goes to a different page. |
+| `scenario` | The active scenario. |
+
+The flow runs `until` again after each change to the data, to the login and to the
+location. These rules apply to the buttons:
+
+- **Next** always moves to the next step and runs its `navigate` and `enter`.
+- **Back** keeps the data. It opens the `navigate` path of the earlier step again,
+  and it does not run `enter` again.
+- After **Back**, the check of that step must return `false` one time before a
+  `true` result moves the flow on. So **Back** works also on a step that is done.
+- **Restart** restores the data and the login of the scenario, and goes to step 1.
+
+Each scenario keeps its own current step, and the step survives a reload. The flow
+opens a path through the router history. The default entry gives the history to
+`<ScenarioProvider>`. A custom entry must give it as the `history` prop, or put the
+provider inside the `<Router>`.
+
+`useFlow()` returns `{ flow, step, index, count, finished, next, back, restart }`.
+Use it to build your own flow UI. If the scenario has no flow, `flow` is `null`.
 
 ## Development
 

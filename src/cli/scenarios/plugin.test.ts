@@ -37,6 +37,6 @@ describe("scenarioEntryParts", () => {
     const parts = scenarioEntryParts("/rapido/scenarios/index.ts", false);
     expect(parts.imports).toContain('import { ScenarioProvider } from "/rapido/scenarios/index.ts";');
     expect(parts.imports).toContain('import scenarios from "virtual:rapido/scenarios";');
-    expect(parts.wrap("app")).toBe("createElement(ScenarioProvider, { scenarios }, app)");
+    expect(parts.wrap("app")).toBe("createElement(ScenarioProvider, { scenarios, history }, app)");
   });
 });

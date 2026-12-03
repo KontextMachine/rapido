@@ -1,5 +1,5 @@
 import { defineScenario } from "rapido";
-import { models } from "../models.js";
+import { models, Task } from "../models.js";
 import { ada, ben, people } from "./_people.js";
 
 export default defineScenario({
@@ -34,4 +34,28 @@ export default defineScenario({
   // No persona is logged in at the start, so the app shows the login screen.
   currentUser: null,
   default: true,
+  // A guided demo. The scenario toolbar shows the current step.
+  flow: {
+    title: "Finish the launch",
+    steps: [
+      {
+        title: "Log in as Ada",
+        instructions: "Choose Ada on the login screen.",
+        until: ({ user }) => user?.persona.id === "ada",
+      },
+      {
+        title: "Open the launch project",
+        instructions: "The app opens the project. Read the tasks, then click Next.",
+        navigate: "/projects/launch",
+      },
+      {
+        title: "Mark the task done",
+        instructions: "Tick 'Write the launch announcement'.",
+        enter: async ({ backend }) => {
+          await backend.collection(Task).update("first", { done: false });
+        },
+        until: async ({ backend }) => (await backend.collection(Task).get("first"))?.done === true,
+      },
+    ],
+  },
 });

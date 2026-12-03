@@ -75,7 +75,8 @@ export function generateScenariosModule(files: readonly string[], dir: string): 
  *   the prototype has no scenario.
  * @param toolbar If `true`, the entry also shows the `ScenarioToolbar`. The default is `true`.
  * @returns The import lines, and a function that wraps the app expression in a
- *   `ScenarioProvider`.
+ *   `ScenarioProvider`. The wrap gives the `history` of the entry to the
+ *   provider, so a flow step can open a page in the browser and the hash modes.
  */
 export function scenarioEntryParts(
   runtime: string | null,
@@ -92,8 +93,8 @@ import scenarios from ${JSON.stringify(SCENARIOS_MODULE)};
 `,
     wrap: (app) =>
       toolbar
-        ? `createElement(ScenarioProvider, { scenarios }, ${app}, createElement(ScenarioToolbar))`
-        : `createElement(ScenarioProvider, { scenarios }, ${app})`,
+        ? `createElement(ScenarioProvider, { scenarios, history }, ${app}, createElement(ScenarioToolbar))`
+        : `createElement(ScenarioProvider, { scenarios, history }, ${app})`,
   };
 }
 
