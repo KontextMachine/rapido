@@ -14,6 +14,8 @@
  * installed package, outside that root, so this line adds them.
  */
 @source "./components";
+/* The scenario toolbar is also a Rapido component. */
+@source "../scenarios";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -20,3 +20,8 @@ export {
   type ScenarioContextValue,
   type ScenarioProviderProps,
 } from "./ScenarioProvider.js";
+export {
+  ScenarioToolbar,
+  type ScenarioToolbarPosition,
+  type ScenarioToolbarProps,
+} from "./ScenarioToolbar.js";

@@ -13,6 +13,8 @@ export interface DevOptions {
   router?: RouterMode | undefined;
   /** The URL path where the app starts. The default is `/`. */
   base?: string | undefined;
+  /** If `false`, the default entry does not show the scenario toolbar. The default is `true`. */
+  toolbar?: boolean | undefined;
 }
 
 /** The options of {@link runBuild}. */
@@ -26,6 +28,8 @@ export interface BuildOptions {
   router?: RouterMode | undefined;
   /** The URL path where the app starts. The default is `./` in the `hash` mode and `/` in the `browser` mode. */
   base?: string | undefined;
+  /** If `false`, the default entry does not show the scenario toolbar. The default is `true`. */
+  toolbar?: boolean | undefined;
   /** If true, Vite writes no log. The tests use it. */
   silent?: boolean;
 }
@@ -38,6 +42,7 @@ export async function runDev(options: DevOptions): Promise<ViteDevServer> {
     port: options.port,
     router: options.router,
     base: options.base,
+    toolbar: options.toolbar,
   });
   const server = await createServer(config);
   await server.listen();
@@ -54,6 +59,7 @@ export async function runBuild(options: BuildOptions): Promise<void> {
     outDir: options.outDir,
     router,
     base: options.base,
+    toolbar: options.toolbar,
   });
   if (options.silent === true) config.logLevel = "silent";
   await withProductionNodeEnv(() => build(config));

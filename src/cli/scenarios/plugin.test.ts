@@ -33,7 +33,8 @@ describe("scenarioEntryParts", () => {
   });
 
   it("puts a ScenarioProvider around the app", () => {
-    const parts = scenarioEntryParts("/rapido/scenarios/index.ts");
+    // toolbar.test.ts checks the toolbar. This test leaves it out.
+    const parts = scenarioEntryParts("/rapido/scenarios/index.ts", false);
     expect(parts.imports).toContain('import { ScenarioProvider } from "/rapido/scenarios/index.ts";');
     expect(parts.imports).toContain('import scenarios from "virtual:rapido/scenarios";');
     expect(parts.wrap("app")).toBe("createElement(ScenarioProvider, { scenarios }, app)");

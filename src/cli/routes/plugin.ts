@@ -101,7 +101,7 @@ export default history;
  *   prototype has no scenario.
  */
 function generateEntryModule(options: RoutesPluginOptions, scenarios: string | null): string {
-  const scenario = scenarioEntryParts(scenarios);
+  const scenario = scenarioEntryParts(scenarios, options.toolbar !== false);
   return `import ${JSON.stringify(normalizePath(options.styles))};
 import { createElement, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -133,6 +133,11 @@ export interface RoutesPluginOptions {
   router?: RouterMode | undefined;
   /** The base path of the app. In the `browser` mode, the router removes it from each URL. */
   base?: string | undefined;
+  /**
+   * If `false`, the default entry does not show the `ScenarioToolbar`. The
+   * `?scenario=` URL parameter still works. The default is `true`.
+   */
+  toolbar?: boolean | undefined;
 }
 
 /**
