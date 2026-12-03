@@ -1,0 +1,93 @@
+name: Release
+
+# A `v*` tag push publishes the package to npm. npm accepts the publish through a
+# trusted publisher (OIDC), so the repository holds no npm token. The trusted
+# publisher on npmjs.com names this file (`release.yml`) and the environment `npm`.
+# A change to either name breaks the publish.
+on:
+  push:
+    tags: ["v*"]
+
+# Two tag pushes must not publish at the same time.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to npm
+    # npm does not accept a trusted publish from a self-hosted runner.
+    runs-on: ubuntu-latest
+    # The trusted publisher names this environment. Only `v*` tags can use it.
+    # The billing plan of the organization does not allow a required reviewer
+    # on a private repository, so the environment has no approval step.
+    environment: npm
+    permissions:
+      contents: read
+      # GitHub gives the job an OIDC token, and npm reads it for the publish.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The check below needs the history of `main`.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Trusted publishing needs Node 22.14.0 or later.
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - name: Check the npm version
+        # Trusted publishing needs npm 11.5.1 or later.
+        run: |
+          version="$(npm --version)"
+          echo "npm $version"
+          node -e '
+            const [a, b, c] = process.argv[1].split(".").map(Number);
+            const ok = a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1)));
+            if (!ok) { console.error("npm 11.5.1 or later is necessary."); process.exit(1); }
+          ' "$version"
+
+      - name: Check the tag
+        # The tag must name the version in package.json, and `main` must hold
+        # the tagged commit. A release tag on any other commit stops here.
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match the version $version in package.json."
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "The tag $GITHUB_REF_NAME is not on main."
+            exit 1
+          fi
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm typecheck
+      - run: pnpm build
+
+      - name: Check the package with a dry run
+        # npm 11 can change package.json at publish time, for example remove a
+        # bin path. `npm pack` does not show this. So stop on each such warning.
+        # The steps above ran the checks, so the dry run skips `prepublishOnly`.
+        run: |
+          npm publish --dry-run --ignore-scripts 2>&1 | tee dry-run.log
+          if grep -E "npm warn (publish|package-json)" dry-run.log; then
+            echo "npm changed the package at publish time. Fix package.json."
+            exit 1
+          fi
+
+      - name: Publish
+        # No token: npm uses the OIDC token of this job. The repository is
+        # private, so npm makes no provenance statement.
+        run: npm publish --ignore-scripts
