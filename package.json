@@ -1,6 +1,6 @@
 {
   "name": "@kontextmachine/rapido",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A framework for web-app prototypes with a UI system, a fake backend and scenarios.",
   "license": "MIT",
   "repository": {
@@ -23,7 +23,7 @@
     }
   },
   "bin": {
-    "rapido": "./dist/cli/index.js"
+    "rapido": "dist/cli/index.js"
   },
   "files": [
     "dist",

@@ -27,6 +27,18 @@ describe("the package name", () => {
     expect(Object.keys(pkg.bin)).toEqual(["rapido"]);
   });
 
+  it("gives each bin a path that npm publish keeps", async () => {
+    const pkg = JSON.parse(await readFile(path.join(RAPIDO_ROOT, "package.json"), "utf8")) as {
+      bin: Record<string, string>;
+    };
+    // npm 11 removes a bin path with a leading "./" at publish time. `npm pack` keeps
+    // it, so only this test finds the problem before a publish.
+    for (const target of Object.values(pkg.bin)) {
+      expect(target).not.toMatch(/^\.\//);
+      expect(target).toMatch(/^dist\//);
+    }
+  });
+
   it("has no bare rapido import in the template, the example or the fixtures", async () => {
     const hits: string[] = [];
     for (const dir of PROTOTYPE_DIRS) {
