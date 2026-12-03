@@ -1,0 +1,12 @@
+{
+  "name": "rapido-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "rapido dev",
+    "build": "rapido build"
+  },
+  "dependencies": {
+    "@kontextmachine/rapido": "*"
+  }
+}
