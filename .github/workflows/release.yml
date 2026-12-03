@@ -1,9 +1,13 @@
 name: Release
 
-# A `v*` tag push publishes the package to npm. npm accepts the publish through a
-# trusted publisher (OIDC), so the repository holds no npm token. The trusted
+# A `v*` tag push stages the package on npm. npm accepts the staged publish through
+# a trusted publisher (OIDC), so the repository holds no npm token. The trusted
 # publisher on npmjs.com names this file (`release.yml`) and the environment `npm`.
 # A change to either name breaks the publish.
+#
+# The trusted publisher allows only `npm stage publish`. A staged version is not
+# public. A maintainer makes it public with `npm stage approve <stage-id>`, which
+# needs 2FA.
 on:
   push:
     tags: ["v*"]
@@ -45,7 +49,8 @@ jobs:
           cache: pnpm
 
       - name: Check the npm version
-        # Trusted publishing needs npm 11.5.1 or later.
+        # Trusted publishing needs npm 11.5.1 or later. A staged publish needs
+        # the `npm stage` command.
         run: |
           version="$(npm --version)"
           echo "npm $version"
@@ -54,6 +59,10 @@ jobs:
             const ok = a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1)));
             if (!ok) { console.error("npm 11.5.1 or later is necessary."); process.exit(1); }
           ' "$version"
+          if ! npm stage --help > /dev/null 2>&1; then
+            echo "npm $version has no stage command."
+            exit 1
+          fi
 
       - name: Check the tag
         # The tag must name the version in package.json, and `main` must hold
@@ -89,7 +98,20 @@ jobs:
             exit 1
           fi
 
-      - name: Publish
+      - name: Stage the package
         # No token: npm uses the OIDC token of this job. The repository is
         # private, so npm makes no provenance statement.
-        run: npm publish --ignore-scripts
+        run: npm stage publish --ignore-scripts
+
+      - name: Show the approval step
+        run: |
+          {
+            echo "## Approve the staged version"
+            echo
+            echo "npm staged version $GITHUB_REF_NAME. It is not public until a maintainer approves it with 2FA:"
+            echo
+            echo '```'
+            echo 'npm stage list @kontextmachine/rapido'
+            echo 'npm stage approve <stage-id>'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
