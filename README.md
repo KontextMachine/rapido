@@ -46,18 +46,16 @@ You need [Node.js](https://nodejs.org/) 20 or later, git and
    Do not run a plain `npm install` here. The `rapido` package on npm today is a
    different package.
 
-4. Write a static build to `dist/`:
+4. Start the dev server, and open the URL that the command prints:
+
+       npm run dev
+
+   The dev server reloads the app when you add, change or remove a file.
+
+5. Write a static build to `dist/`, and serve it:
 
        npm run build
-
-5. Serve the build, and open the URL that the command prints:
-
        ../rapido/node_modules/.bin/vite preview
-
-The command `npm run dev` starts the dev server: `rapido dev`. In the current version,
-the dev server shows an empty page for a prototype with a `scenarios/` directory. The
-new prototype has one. Until a fix is available, use `npm run build` and the preview
-server.
 
 After Rapido is on npm, one command creates a prototype: `npx rapido create my-app`.
 
@@ -66,7 +64,11 @@ After Rapido is on npm, one command creates a prototype: `npx rapido create my-a
 `examples/team-tasks/` is a small prototype that uses each feature: routes, UI,
 models, hooks, scenarios and personas. The package does not include it.
 
-Build it from the root of the clone, and serve the build:
+Start the dev server on it from the root of the clone:
+
+    node dist/cli/index.js dev --root examples/team-tasks
+
+Or build it, and serve the build:
 
     node dist/cli/index.js build --root examples/team-tasks --out-dir /tmp/team-tasks
     node_modules/.bin/vite preview --outDir /tmp/team-tasks
