@@ -3,6 +3,7 @@
  */
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { FakeBackendProvider } from "../data/hooks/context.js";
 import type { FakeBackend } from "../data/store/backend.js";
 import { createScenarioBackend, pickScenario, type Scenario, type ScenarioBackendOptions } from "./scenario.js";
 
@@ -49,6 +50,9 @@ interface ActiveScenario {
 
 /**
  * Make the active scenario and its fake backend available to `useScenario()`.
+ * The component also gives the backend to the data hooks, for example
+ * `useQuery`. So a page under it needs no `<FakeBackendProvider>`. After
+ * `select(name)`, the data hooks read the backend of the new scenario.
  *
  * If the prototype has a `scenarios/` directory, the default entry puts this
  * component around the router.
@@ -84,7 +88,11 @@ export function ScenarioProvider({ scenarios, initial, backendOptions, children 
     [active, scenarios, select],
   );
 
-  return <ScenarioContext.Provider value={value}>{children}</ScenarioContext.Provider>;
+  return (
+    <ScenarioContext.Provider value={value}>
+      <FakeBackendProvider backend={active.backend}>{children}</FakeBackendProvider>
+    </ScenarioContext.Provider>
+  );
 }
 
 /**
