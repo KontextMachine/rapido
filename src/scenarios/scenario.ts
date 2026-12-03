@@ -7,6 +7,29 @@ import { generateData, hash, type GenerateDataOptions, type GenerateOverrides, t
 import type { Model } from "../data/model.js";
 import { createFakeBackend, type FakeBackend, type FakeCallOptions, type FakeStorage } from "../data/store/backend.js";
 
+/**
+ * A persona: a fake user that can log in to the prototype. The login screen
+ * lists the personas of the active scenario. Rapido stores no password.
+ */
+export interface Persona<M extends Model = Model> {
+  /** The id of the persona, for example `"admin"`. Each persona of a scenario has a different id. */
+  readonly id: string;
+  /** The name that the login screen shows, for example `"Ada (admin)"`. */
+  readonly name: string;
+  /** A short text that tells what the persona can do. */
+  readonly description?: string;
+  /**
+   * The model of the user record of the persona. Give it together with
+   * `userId`. The model must be in the `models` of the scenario.
+   */
+  readonly model?: M;
+  /**
+   * The primary key of the user record of the persona. `useCurrentUser()`
+   * reads this record. Give the record a fixed id in `overrides`.
+   */
+  readonly userId?: string;
+}
+
 /** The definition of a scenario. Give it to `defineScenario()`. */
 export interface ScenarioOptions<M extends Model = Model> {
   /**
@@ -36,8 +59,17 @@ export interface ScenarioOptions<M extends Model = Model> {
    */
   readonly overrides?: GenerateOverrides<M>;
   /**
-   * The primary key of the record of the user who uses the prototype, or `null`
-   * for no user. Give the record a fixed id in `overrides`.
+   * The personas of the scenario: the fake users that can log in. The login
+   * screen lists them. See `useCurrentUser()`.
+   */
+  readonly personas?: readonly Persona<M>[];
+  /**
+   * The user at the start, or `null` for no user.
+   *
+   * If the scenario has `personas`, this is the id of the persona that is logged
+   * in at the start. A `null` value or no value starts with no login. If the
+   * scenario has no personas, this is the primary key of the user record. Give
+   * the record a fixed id in `overrides`.
    */
   readonly currentUser?: string | null;
   /** If `true`, the prototype starts with this scenario. The default is the first scenario. */
@@ -77,9 +109,46 @@ export function defineScenario<const M extends Model>(options: ScenarioOptions<M
   if (!Array.isArray(options.models) || options.models.length === 0) {
     throw new Error(`defineScenario: the scenario "${options.name}" needs at least one model in "models".`);
   }
+  if (options.personas !== undefined) checkPersonas(options);
   const scenario = Object.freeze({ ...options });
   defined.add(scenario);
   return scenario;
+}
+
+/** Check the personas of a scenario and its `currentUser`. */
+function checkPersonas(options: ScenarioOptions): void {
+  const where = `defineScenario: the scenario "${options.name}"`;
+  const personas: readonly unknown[] = Array.isArray(options.personas) ? options.personas : [];
+  if (personas.length === 0) {
+    throw new Error(`${where} needs at least one persona in "personas", or no "personas" field.`);
+  }
+  const ids = new Set<string>();
+  for (const item of personas) {
+    const persona = item as Partial<Persona> | null;
+    if (typeof persona?.id !== "string" || persona.id.trim() === "") {
+      throw new Error(`${where} has a persona without an id.`);
+    }
+    if (typeof persona.name !== "string" || persona.name.trim() === "") {
+      throw new Error(`${where} has the persona "${persona.id}" without a name.`);
+    }
+    if (ids.has(persona.id)) {
+      throw new Error(`${where} has two personas with the id "${persona.id}".`);
+    }
+    ids.add(persona.id);
+    if ((persona.model === undefined) !== (persona.userId === undefined)) {
+      throw new Error(`${where}: the persona "${persona.id}" needs both "model" and "userId", or neither.`);
+    }
+    if (persona.model !== undefined && !options.models.includes(persona.model)) {
+      throw new Error(
+        `${where}: the model of the persona "${persona.id}" is not in the "models" of the scenario.`,
+      );
+    }
+  }
+  const start = options.currentUser;
+  if (typeof start === "string" && !ids.has(start)) {
+    const known = [...ids].map((id) => `"${id}"`).join(", ");
+    throw new Error(`${where}: "currentUser" is "${start}", but no persona has that id. The personas are ${known}.`);
+  }
 }
 
 /** Return `true` if the value is a scenario that `defineScenario()` made. */
