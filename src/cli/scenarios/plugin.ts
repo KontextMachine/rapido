@@ -120,13 +120,15 @@ export function rapidoScenarios(options: ScenariosPluginOptions): Plugin {
 
     async load(id) {
       if (id !== RESOLVED_SCENARIOS) return null;
-      this.addWatchFile(dir);
       return generateScenariosModule(await listScenarioFiles(dir), dir);
     },
 
     configureServer(server) {
       // A new or a removed scenario file changes the list. It can also add or remove
-      // the ScenarioProvider in the default entry, so reload the whole page.
+      // the ScenarioProvider in the default entry, so reload the whole page. The plugin
+      // watches the directory here, not with `addWatchFile` in `load`. In dev mode, Vite
+      // adds each watch file to the imports of the module, and a directory is not a module.
+      server.watcher.add(dir);
       const update = (file: string) => {
         if (path.dirname(file) !== dir || !isScenarioFile(path.basename(file))) return;
         for (const id of [RESOLVED_SCENARIOS, `\0${ENTRY_MODULE}`]) {

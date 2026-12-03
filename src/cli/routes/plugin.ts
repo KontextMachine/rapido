@@ -166,7 +166,6 @@ export function rapidoRoutes(options: RoutesPluginOptions): Plugin {
 
     async load(id) {
       if (id === RESOLVED_ROUTES) {
-        this.addWatchFile(pagesDir);
         const manifest = createManifest(await listFiles(pagesDir));
         return generateRoutesModule(manifest, pagesDir);
       }
@@ -182,7 +181,10 @@ export function rapidoRoutes(options: RoutesPluginOptions): Plugin {
     },
 
     configureServer(server) {
-      // A new or a removed page changes the route table.
+      // A new or a removed page changes the route table. The plugin watches the
+      // directory here, not with `addWatchFile` in `load`. In dev mode, Vite adds each
+      // watch file to the imports of the module, and a directory is not a module.
+      server.watcher.add(pagesDir);
       const update = (file: string) => {
         const relative = path.relative(pagesDir, file);
         if (relative.startsWith("..") || path.isAbsolute(relative)) return;

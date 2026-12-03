@@ -69,6 +69,11 @@ The config has these parts:
 The aliases make sure that the prototype and the package use one copy of React and
 one copy of the router. Thus a prototype needs no dependency other than Rapido.
 
+In the dev server, each plugin watches its directory: `pages/` or `scenarios/`. If a
+file appears or disappears there, the plugin makes its module again. Then the dev
+server reloads the page. A change to an existing file needs no plugin, because the
+dev server tracks each imported file.
+
 The router mode and the base path decide how the app reads the URL.
 
 | Mode | Location | Default for |
