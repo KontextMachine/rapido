@@ -80,7 +80,9 @@ jobs:
         # npm 11 can change package.json at publish time, for example remove a
         # bin path. `npm pack` does not show this. So stop on each such warning.
         # The steps above ran the checks, so the dry run skips `prepublishOnly`.
+        # Without `pipefail`, `tee` hides a failed exit code of the dry run.
         run: |
+          set -o pipefail
           npm publish --dry-run --ignore-scripts 2>&1 | tee dry-run.log
           if grep -E "npm warn (publish|package-json)" dry-run.log; then
             echo "npm changed the package at publish time. Fix package.json."
