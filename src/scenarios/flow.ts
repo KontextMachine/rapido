@@ -8,7 +8,7 @@ import type { FakeBackend, FakeStorage } from "../data/store/backend.js";
 import type { RouterHistory, RouterLocation } from "../router/history.js";
 import type { NavigateOptions } from "../router/Router.js";
 import type { CurrentUser } from "./auth.js";
-import type { ScenarioAuth } from "./auth-store.js";
+import { defaultStorage, type ScenarioAuth } from "./auth-store.js";
 import type { Scenario } from "./scenario.js";
 
 /** The values that `enter` and `until` of a flow step get. */
@@ -364,13 +364,4 @@ export function createFlowRunner(scenario: Scenario, options: FlowRunnerOptions)
       reach(0);
     },
   };
-}
-
-function defaultStorage(): FakeStorage | undefined {
-  try {
-    // Node has no `localStorage`, and a browser can block access to it.
-    return (globalThis as { localStorage?: FakeStorage }).localStorage ?? undefined;
-  } catch {
-    return undefined;
-  }
 }
