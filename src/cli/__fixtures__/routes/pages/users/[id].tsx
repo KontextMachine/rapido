@@ -1,4 +1,4 @@
-import { useParams } from "rapido";
+import { useParams } from "@kontextmachine/rapido";
 
 export default function UserPage() {
   const { id } = useParams<"id">();

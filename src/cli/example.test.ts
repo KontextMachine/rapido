@@ -37,8 +37,8 @@ describe("the team-tasks example", () => {
   });
 
   it("builds with rapido build", async () => {
-    // The Vite config of Rapido maps the import "rapido" to the local runtime. So
-    // the example needs no install, and the build uses the code of this checkout.
+    // The Vite config of Rapido maps the import "@kontextmachine/rapido" to the local
+    // runtime. So the example needs no install, and the build uses this checkout.
     await runBuild({ root: EXAMPLE, outDir, silent: true });
 
     expect(existsSync(path.join(outDir, "index.html"))).toBe(true);

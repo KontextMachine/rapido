@@ -5,8 +5,9 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CliArgsError, parseArgs } from "./args.js";
 import { runBuild } from "./commands.js";
-import { createApp, CreateError, DEFAULT_TEMPLATE, nextSteps, packageName, readRapidoVersion } from "./create.js";
+import { createApp, CreateError, DEFAULT_TEMPLATE, localSource, nextSteps, packageName } from "./create.js";
 import { main } from "./index.js";
+import { RAPIDO_ROOT, readRapidoPackage } from "./package-info.js";
 import { listFiles } from "./routes/manifest.js";
 
 interface AppPackage {
@@ -104,26 +105,30 @@ describe("createApp", () => {
     expect(await readFile(path.join(dir, ".gitignore"), "utf8")).toContain("node_modules/");
   });
 
-  it("writes the package name and the Rapido version into package.json", async () => {
+  it("writes the package name and the scoped Rapido dependency into package.json", async () => {
     const dir = path.join(work, "My Proto");
     await createApp({ dir });
 
     const pkg = await readPackage(dir);
     expect(pkg.name).toBe("my-proto");
-    expect(pkg.dependencies.rapido).toBe(`^${await readRapidoVersion()}`);
+    expect(pkg.dependencies).toEqual({ "@kontextmachine/rapido": `^${readRapidoPackage().version}` });
     expect(pkg.scripts).toEqual({ dev: "rapido dev", build: "rapido build" });
   });
 
-  it("uses the version that the caller gives", async () => {
+  it("uses the name and the version that the caller gives", async () => {
     const dir = path.join(work, "app");
-    await createApp({ dir, version: "1.2.3" });
-    expect((await readPackage(dir)).dependencies.rapido).toBe("^1.2.3");
+    await createApp({ dir, name: "@example/proto-kit", version: "1.2.3" });
+    expect((await readPackage(dir)).dependencies).toEqual({
+      "@kontextmachine/rapido": "*",
+      "@example/proto-kit": "^1.2.3",
+    });
   });
 
-  it("reads the version from the package.json of Rapido", async () => {
+  it("reads the name and the version from the package.json of Rapido", async () => {
     const url = new URL("../../package.json", import.meta.url);
-    const pkg = JSON.parse(await readFile(url, "utf8")) as { version: string };
-    expect(await readRapidoVersion()).toBe(pkg.version);
+    const pkg = JSON.parse(await readFile(url, "utf8")) as { name: string; version: string };
+    expect(readRapidoPackage()).toMatchObject({ name: pkg.name, version: pkg.version });
+    expect(pkg.name).toBe("@kontextmachine/rapido");
   });
 
   it("fills an empty directory that exists", async () => {
@@ -176,6 +181,24 @@ describe("nextSteps", () => {
     const text = nextSteps(path.resolve("/work/a;b $(id) it's"), path.resolve("/work"));
     expect(text).toContain(`cd 'a;b $(id) it'\\''s'`);
   });
+
+  it("adds no note about a local install if Rapido is on npm", () => {
+    expect(nextSteps(path.resolve("/work/my-app"), path.resolve("/work"))).not.toContain("not on npm");
+  });
+
+  it("tells the user to install Rapido from the clone if Rapido is not on npm", () => {
+    const text = nextSteps(path.resolve("/work/my-app"), path.resolve("/work"), "/src/rapido clone");
+    expect(text).toContain("not on npm yet");
+    expect(text).toContain("npm install '/src/rapido clone'");
+  });
+});
+
+describe("localSource", () => {
+  it("returns the root of this clone while the package is private", () => {
+    expect(readRapidoPackage().private).toBe(true);
+    expect(localSource()).toBe(RAPIDO_ROOT.replace(/[\\/]+$/, ""));
+    expect(existsSync(path.join(localSource() ?? "", "package.json"))).toBe(true);
+  });
 });
 
 describe("rapido create", () => {
@@ -185,7 +208,9 @@ describe("rapido create", () => {
 
     expect(await main(["create", dir])).toBe(0);
     expect(existsSync(path.join(dir, "pages", "index.tsx"))).toBe(true);
-    expect(out.mock.calls.join("")).toContain("npm install");
+    const text = out.mock.calls.join("");
+    expect(text).toContain("npm install");
+    expect(text).toContain(`npm install ${localSource() ?? ""}`);
   });
 
   it("exits with 1 and a clear error for a directory with content", async () => {
@@ -201,8 +226,8 @@ describe("rapido create", () => {
     const dir = path.join(work, "built-app");
     await createApp({ dir });
 
-    // The Vite config of Rapido maps the import "rapido" to the local runtime. So
-    // the new app needs no install, and the build uses the code of this checkout.
+    // The Vite config of Rapido maps the import "@kontextmachine/rapido" to the local
+    // runtime. So the new app needs no install, and the build uses this checkout.
     await runBuild({ root: dir, silent: true });
 
     const outDir = path.join(dir, "dist");

@@ -79,8 +79,9 @@ In the browser, a page reads and writes records through the data hooks. The hook
 talk to the fake backend of the active scenario. The fake backend saves the records
 in the local storage of the browser.
 
-A prototype imports everything from one package name. The build maps that name to
-the runtime of the package, so the prototype needs no other dependency.
+A prototype imports everything from one package name, `@kontextmachine/rapido`. The
+build maps that name to the runtime of the package, so the prototype needs no other
+dependency. The command of the package keeps the short name `rapido`.
 
 The repository also holds a starter template and an example app. The create command
 copies the template. The example app uses each feature, and a test builds it.

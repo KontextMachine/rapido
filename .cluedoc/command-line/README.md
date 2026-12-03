@@ -6,6 +6,7 @@ sources:
   - src/cli/commands.ts
   - src/cli/config.ts
   - src/cli/create.ts
+  - src/cli/package-info.ts
   - src/cli/routes/plugin.ts
   - src/cli/scenarios/plugin.ts
   - templates/default/
@@ -69,6 +70,10 @@ The config has these parts:
 The aliases make sure that the prototype and the package use one copy of React and
 one copy of the router. Thus a prototype needs no dependency other than Rapido.
 
+The config reads the package name, `@kontextmachine/rapido`, from the package
+manifest. Only that exact name and its style sheet get an alias. The bare name
+`rapido` gets no alias, because it is a different package on npm.
+
 In the dev server, each plugin watches its directory: `pages/` or `scenarios/`. If a
 file appears or disappears there, the plugin makes its module again. Then the dev
 server reloads the page. A change to an existing file needs no plugin, because the
@@ -90,7 +95,12 @@ React.
 
 The create command refuses a target directory that holds a file. It copies the
 starter template, gives the ignore file its real name, and writes the package name
-and the Rapido version. It does not install the dependencies.
+of the app. It reads the name and the version of Rapido from the package manifest,
+and it writes them as the dependency. It does not install the dependencies.
+
+The create command then prints the next steps. While the package manifest marks
+Rapido as private, npm does not have the package. So the command adds a note: install
+Rapido from the clone that runs the command.
 
 ## Conclusion
 

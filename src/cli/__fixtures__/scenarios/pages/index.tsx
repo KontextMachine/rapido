@@ -1,4 +1,4 @@
-import { useScenario } from "rapido";
+import { useScenario } from "@kontextmachine/rapido";
 
 export default function HomePage() {
   const { scenario } = useScenario();

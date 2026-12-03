@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { VERSION } from "../index.js";
 import { CliArgsError, parseArgs, USAGE } from "./args.js";
 import { runBuild, runDev } from "./commands.js";
-import { createApp, CreateError, nextSteps } from "./create.js";
+import { createApp, CreateError, localSource, nextSteps } from "./create.js";
 
 /**
  * Run the `rapido` CLI.
@@ -41,7 +41,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         }
         throw error;
       }
-      process.stdout.write(nextSteps(args.dir));
+      process.stdout.write(nextSteps(args.dir, process.cwd(), localSource()));
       return 0;
     case "command":
       if (args.command === "dev") {

@@ -96,7 +96,7 @@ const defined = new WeakSet();
  *
  * @example
  * // scenarios/busy-team.ts
- * import { defineScenario } from "rapido";
+ * import { defineScenario } from "@kontextmachine/rapido";
  * import { models, User } from "../models";
  *
  * export default defineScenario({

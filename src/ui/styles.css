@@ -2,7 +2,7 @@
  * The styles of Rapido: Tailwind CSS v4 and the shadcn/ui theme.
  *
  * The default entry of a prototype imports this file. A prototype with its own
- * entry imports it as "rapido/styles.css". `src/ui/SHADCN.md` in the Rapido
+ * entry imports it as "@kontextmachine/rapido/styles.css". `src/ui/SHADCN.md` in the Rapido
  * repository states the version of the shadcn/ui source.
  */
 

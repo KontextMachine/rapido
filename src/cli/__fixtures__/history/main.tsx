@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { Router } from "rapido";
-import "rapido/styles.css";
+import { Router } from "@kontextmachine/rapido";
+import "@kontextmachine/rapido/styles.css";
 import history from "virtual:rapido/history";
 import routes from "virtual:rapido/routes";
 

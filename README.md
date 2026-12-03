@@ -21,8 +21,10 @@ write the real app with a real backend.
 
 ## Quick start
 
+The npm name of Rapido is `@kontextmachine/rapido`. The command is `rapido`.
+
 Rapido is not on npm yet. So you build it from a clone of this repository, and the
-new prototype uses that clone.
+new prototype installs Rapido from that clone.
 
 You need [Node.js](https://nodejs.org/) 20 or later, git and
 [pnpm](https://pnpm.io/). If you do not have pnpm, run `corepack enable`.
@@ -43,8 +45,9 @@ You need [Node.js](https://nodejs.org/) 20 or later, git and
        cd ../my-app
        npm install ../rapido
 
-   Do not run a plain `npm install` here. The `rapido` package on npm today is a
-   different package.
+   npm reads the name `@kontextmachine/rapido` from the `package.json` of the clone.
+   Until the first release, a plain `npm install` fails, because npm does not have
+   the package yet.
 
 4. Start the dev server, and open the URL that the command prints:
 
@@ -57,7 +60,17 @@ You need [Node.js](https://nodejs.org/) 20 or later, git and
        npm run build
        ../rapido/node_modules/.bin/vite preview
 
-After Rapido is on npm, one command creates a prototype: `npx rapido create my-app`.
+### After the first release
+
+After the first release on npm, one command creates a prototype. npx runs the one
+command of the package, `rapido`:
+
+    npx @kontextmachine/rapido create my-app
+    cd my-app
+    npm install
+    npm run dev
+
+Do not install the npm package `rapido`. It is a different package.
 
 ## The example app
 
@@ -139,7 +152,7 @@ The router ignores each other file or directory with a name that starts with `_`
 A layout gets the page in `children`:
 
 ```tsx
-import { Link, type LayoutProps } from "rapido";
+import { Link, type LayoutProps } from "@kontextmachine/rapido";
 
 export default function Layout({ children }: LayoutProps) {
   return (
@@ -171,10 +184,10 @@ needs its own entry, add an `index.html` with a script:
 ```
 
 ```tsx
-/// <reference types="rapido/client" />
+/// <reference types="@kontextmachine/rapido/client" />
 import { createRoot } from "react-dom/client";
-import { Router, ScenarioProvider, ScenarioToolbar } from "rapido";
-import "rapido/styles.css";
+import { Router, ScenarioProvider, ScenarioToolbar } from "@kontextmachine/rapido";
+import "@kontextmachine/rapido/styles.css";
 import history from "virtual:rapido/history";
 import routes from "virtual:rapido/routes";
 import scenarios from "virtual:rapido/scenarios";
@@ -193,16 +206,16 @@ createRoot(document.getElementById("root")!).render(
 | `virtual:rapido/history` | The history that `--router` and `--base` select. |
 | `virtual:rapido/scenarios` | The scenarios of the files in `scenarios/`. |
 
-The type `rapido/client` declares these modules. `createHashHistory()` and
+The type `@kontextmachine/rapido/client` declares these modules. `createHashHistory()` and
 `createBrowserHistory({ base })` make a history yourself.
 
 ## UI
 
 Rapido includes the shadcn/ui components, the `new-york-v4` style with the neutral
-theme. Import each component from `rapido`:
+theme. Import each component from `@kontextmachine/rapido`:
 
 ```tsx
-import { Button, Card, CardContent, CardHeader, CardTitle } from "rapido";
+import { Button, Card, CardContent, CardHeader, CardTitle } from "@kontextmachine/rapido";
 ```
 
 The components are `Avatar`, `Badge`, `Button`, `Card`, `Checkbox`, `Dialog`, `Form`,
@@ -210,7 +223,8 @@ The components are `Avatar`, `Badge`, `Button`, `Card`, `Checkbox`, `Dialog`, `F
 `Switch`, `Table`, `Textarea` and `Tooltip`, with their parts, for example
 `CardHeader`. `src/ui/SHADCN.md` states the version of the source.
 
-A prototype installs only `rapido`. So Rapido also exports these items:
+A prototype installs only `@kontextmachine/rapido`. So Rapido also exports these
+items:
 
 - `toast` from `sonner`, for the `Toaster`;
 - `useForm`, `useFormContext` and `useWatch` from `react-hook-form`, for the `Form`;
@@ -218,7 +232,7 @@ A prototype installs only `rapido`. So Rapido also exports these items:
 
 Tailwind CSS v4 styles the components and the prototype. Write Tailwind classes in
 any file of the prototype. The default entry imports the style sheet. A custom entry
-imports `rapido/styles.css` once.
+imports `@kontextmachine/rapido/styles.css` once.
 
 `<ThemeProvider defaultMode="light">` adds the dark mode. `useTheme()` inside it
 returns `{ mode, setMode, toggleMode }`.
@@ -230,7 +244,7 @@ returns `{ mode, setMode, toggleMode }`.
 `defineModel(name, fields)` defines a model. The `f` builders define the fields.
 
 ```ts
-import { defineModel, f, type Model } from "rapido";
+import { defineModel, f, type Model } from "@kontextmachine/rapido";
 
 export const User = defineModel("User", {
   id: f.id(),
@@ -323,7 +337,7 @@ with `_`, so such a file can hold shared parts.
 
 ```ts
 // scenarios/busy.ts
-import { defineScenario } from "rapido";
+import { defineScenario } from "@kontextmachine/rapido";
 import { models } from "../models.js";
 
 export default defineScenario({
@@ -367,7 +381,7 @@ If you change a scenario file, Rapido discards the saved data of that scenario.
 A persona is a fake user that can log in. Give the personas to the scenario:
 
 ```ts
-import { defineScenario } from "rapido";
+import { defineScenario } from "@kontextmachine/rapido";
 import { models, User } from "../models.js";
 
 export default defineScenario({
@@ -395,7 +409,7 @@ the persona that is logged in at the start, or `null` for no login.
 
 ```tsx
 // pages/_layout.tsx
-import { RequireLogin, useCurrentUser, type InferRecord, type LayoutProps } from "rapido";
+import { RequireLogin, useCurrentUser, type InferRecord, type LayoutProps } from "@kontextmachine/rapido";
 import type { User } from "../models.js";
 
 function Greeting() {
@@ -423,7 +437,7 @@ flow. The scenario toolbar shows the flow title, "Step N of M", the step title a
 its instructions.
 
 ```ts
-import { defineScenario } from "rapido";
+import { defineScenario } from "@kontextmachine/rapido";
 import { models, Task } from "../models.js";
 
 export default defineScenario({

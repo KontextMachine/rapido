@@ -16,7 +16,7 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["node"],
     // The fixtures, the templates and the examples import the package by name, as a prototype does.
-    "paths": { "rapido": ["./src/index.ts"] }
+    "paths": { "@kontextmachine/rapido": ["./src/index.ts"] }
   },
   // The typecheck and the lint read the templates and the examples, so a change to the
   // API that breaks a template or an example fails here and not in a new app.

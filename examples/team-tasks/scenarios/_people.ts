@@ -1,6 +1,6 @@
 // Rapido does not load a file in scenarios/ with a name that starts with "_". So
 // this file can hold the parts that more than one scenario uses.
-import type { Persona } from "rapido";
+import type { Persona } from "@kontextmachine/rapido";
 import { User, type UserRecord } from "../models.js";
 
 /** The user records of the personas. Each record has a fixed id. */

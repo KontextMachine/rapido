@@ -1,7 +1,7 @@
 # The shadcn/ui source in Rapido
 
 The files in `components/` and `hooks/` are copies of shadcn/ui source. Rapido ships
-them inside the package, so a prototype installs only `rapido`.
+them inside the package, so a prototype installs only `@kontextmachine/rapido`.
 
 ## Source
 

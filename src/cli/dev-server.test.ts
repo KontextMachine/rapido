@@ -133,7 +133,7 @@ describe("the dev server", () => {
 
     await writeFile(
       scenario,
-      'import { defineScenario } from "rapido";\nimport { models } from "../models.js";\n' +
+      'import { defineScenario } from "@kontextmachine/rapido";\nimport { models } from "../models.js";\n' +
         'export default defineScenario({ name: "late", models });\n',
     );
     expect(

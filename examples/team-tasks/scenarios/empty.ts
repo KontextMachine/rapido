@@ -1,4 +1,4 @@
-import { defineScenario } from "rapido";
+import { defineScenario } from "@kontextmachine/rapido";
 import { models } from "../models.js";
 import { ada, people } from "./_people.js";
 

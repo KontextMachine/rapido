@@ -105,7 +105,7 @@ describe("runBuild", () => {
     );
     expect(code.join("\n")).toContain("Hello from the Rapido basic fixture");
 
-    // The entry of the fixture imports `rapido/styles.css`.
+    // The entry of the fixture imports `@kontextmachine/rapido/styles.css`.
     const css = await readAssets(outDir, ".css");
     expect(css).toContain("--primary:");
     expect(html).toMatch(/\/assets\/[^"]+\.css/);
