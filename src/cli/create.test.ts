@@ -7,15 +7,7 @@ import { CliArgsError, parseArgs } from "./args.js";
 import { runBuild } from "./commands.js";
 import { createApp, CreateError, DEFAULT_TEMPLATE, nextSteps, packageName, readRapidoVersion } from "./create.js";
 import { main } from "./index.js";
-
-/** Return the paths of all the files under `dir`, relative to `dir` and sorted. */
-async function listFiles(dir: string): Promise<string[]> {
-  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
-  return entries
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)))
-    .sort();
-}
+import { listFiles } from "./routes/manifest.js";
 
 interface AppPackage {
   name: string;
@@ -96,7 +88,7 @@ describe("createApp", () => {
     const expected = (await listFiles(DEFAULT_TEMPLATE))
       .map((file) => (file === "gitignore" ? ".gitignore" : file))
       .sort();
-    expect(await listFiles(dir)).toEqual(expected);
+    expect((await listFiles(dir)).sort()).toEqual(expected);
     expect(expected).toEqual(
       expect.arrayContaining([
         ".gitignore",
@@ -177,7 +169,12 @@ describe("nextSteps", () => {
   });
 
   it("quotes a directory with a space", () => {
-    expect(nextSteps(path.resolve("/work/my app"), path.resolve("/work"))).toContain('cd "my app"');
+    expect(nextSteps(path.resolve("/work/my app"), path.resolve("/work"))).toContain("cd 'my app'");
+  });
+
+  it("quotes the shell characters in a directory name", () => {
+    const text = nextSteps(path.resolve("/work/a;b $(id) it's"), path.resolve("/work"));
+    expect(text).toContain(`cd 'a;b $(id) it'\\''s'`);
   });
 });
 

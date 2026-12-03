@@ -128,7 +128,8 @@ export async function createApp(options: CreateOptions): Promise<void> {
 export function nextSteps(dir: string, cwd: string = process.cwd()): string {
   const relative = path.relative(cwd, dir);
   const target = relative === "" ? "." : relative.startsWith("..") ? dir : relative;
-  const quoted = /\s/.test(target) ? `"${target}"` : target;
+  // A user copies the line into a shell. So quote each character that the shell reads.
+  const quoted = /^[\w./-]+$/.test(target) ? target : `'${target.replace(/'/g, "'\\''")}'`;
   return `Rapido created a new prototype in ${dir}.
 
 Next steps:
