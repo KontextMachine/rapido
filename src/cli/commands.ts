@@ -56,10 +56,30 @@ export async function runBuild(options: BuildOptions): Promise<void> {
     base: options.base,
   });
   if (options.silent === true) config.logLevel = "silent";
-  await build(config);
+  await withProductionNodeEnv(() => build(config));
   if (router === "browser") {
     // Vite resolves a relative `outDir` from the root, so this copy does the same.
     await writeNotFoundPage(path.resolve(options.root, options.outDir ?? "dist"));
+  }
+}
+
+/**
+ * Run `task` with `process.env.NODE_ENV` set to `production`, and then give back the
+ * value of the caller.
+ *
+ * Vite and the React plugin read `NODE_ENV`, not the Vite mode. If a shell, a CI job or
+ * a test runner sets `NODE_ENV` to a different value, the bundle gets the development
+ * React and the `jsxDEV` calls. Vite also sets `NODE_ENV` when it is not set. This
+ * function removes that value after the build.
+ */
+async function withProductionNodeEnv<T>(task: () => Promise<T>): Promise<T> {
+  const original = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
+  try {
+    return await task();
+  } finally {
+    if (original === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = original;
   }
 }
 
