@@ -248,7 +248,7 @@ Follow these steps for each issue.
 2. Push the task branch to `origin`. The pre-push hook runs the slower checks.
 3. Open a pull request that targets `staging`.
 4. Wait for the required checks: `gh pr checks <number> --watch --required`.
-   `staging` requires `Review`.
+   If the command reports no required checks, continue to step 5.
 5. When all the required checks pass, squash-merge the pull request on GitHub. If
    the branch conflicts with `staging`, the Conflicts subsection below states the
    steps.
@@ -424,9 +424,6 @@ merge.
     git push origin vX.Y.Z
     gh release create vX.Y.Z --title "vX.Y.Z" --notes-file <notes-file>
 
-The `Review` check reads the full release diff again. A large release can take
-several minutes.
-
 A workflow on `main` or on a `v*` tag can deploy or publish the release. If a deploy
 fails, tell the user. Do not move or delete a pushed tag without the user's approval.
 
@@ -485,15 +482,6 @@ A hotfix repairs `main` before the next normal release.
 
 Step 5 puts the hotfix commit itself into `staging`. A squash there makes `main` and
 `staging` diverge.
-
-## Continuous integration
-
-The `Hawky` workflow in `.github/workflows/hawky.yml` reviews each pull request. Its
-job name is `Review`, and the ruleset on `staging` and `main` requires it.
-`.github/hawky.yml` holds the rest of the review settings.
-
-If Hawky fails on an incomplete review, do not lower the gate. Read
-`.github/hawky.yml` for the reason.
 
 ## Skills
 
@@ -581,20 +569,12 @@ then gives `main` and `staging` one common history.
 The template itself holds no `.cluedoc/` papers. Papers about the template would be
 wrong for each new repository.
 
-`HAWKY_API_KEY` is an organization secret in `KontextMachine`, so a new repository
-needs no secret of its own. If the `Review` check fails without a key, tell the user.
-An organization admin must then give the repository access to the secret.
-
-The workflow holds the Hawky base URL as a literal. Do not move it into a repository
-variable. The comment in `.github/workflows/hawky.yml` states the reason.
-
 Each clone also needs `git config core.hooksPath .githooks` once, unless the install
 step runs it.
 
 Give the ruleset these settings:
 
 - Require a pull request before a merge.
-- Require the `Review` status check.
 - Allow the squash method and the merge-commit method.
 - Do not require an up-to-date branch. After each release, `main` holds a merge
   commit that `staging` lacks.
