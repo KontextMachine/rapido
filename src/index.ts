@@ -5,7 +5,7 @@
  */
 
 /** The version of the Rapido package. */
-export const VERSION = "0.1.3";
+export const VERSION = "0.1.4";
 
 export * from "./data/index.js";
 export * from "./ui/index.js";
