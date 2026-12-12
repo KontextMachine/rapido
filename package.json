@@ -1,6 +1,6 @@
 {
   "name": "@kontextmachine/rapido",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "A framework for web-app prototypes with a UI system, a fake backend and scenarios.",
   "license": "MIT",
   "repository": {
