@@ -303,6 +303,36 @@ describe("ThemeProvider", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 
+  it("uses the sketch theme by default", () => {
+    render(<ThemeProvider />);
+    expect(document.documentElement.classList.contains("theme-neutral")).toBe(false);
+  });
+
+  it("puts the theme-neutral class on the html element for the neutral theme", () => {
+    const { rerender, unmount } = render(<ThemeProvider theme="neutral" defaultMode="dark" />);
+    const classes = document.documentElement.classList;
+    expect(classes.contains("theme-neutral")).toBe(true);
+    expect(classes.contains("dark")).toBe(true);
+    rerender(<ThemeProvider theme="sketch" defaultMode="dark" />);
+    expect(classes.contains("theme-neutral")).toBe(false);
+    rerender(<ThemeProvider theme="neutral" defaultMode="dark" />);
+    unmount();
+    expect(classes.contains("theme-neutral")).toBe(false);
+  });
+
+  it("keeps a theme-neutral class that the prototype set itself", () => {
+    const classes = document.documentElement.classList;
+    classes.add("theme-neutral");
+    try {
+      const { unmount } = render(<ThemeProvider />);
+      expect(classes.contains("theme-neutral")).toBe(true);
+      unmount();
+      expect(classes.contains("theme-neutral")).toBe(true);
+    } finally {
+      classes.remove("theme-neutral");
+    }
+  });
+
   it("makes useTheme() throw outside a provider", () => {
     expect(() => renderHook(() => useTheme())).toThrow(/ThemeProvider/);
   });

@@ -1,6 +1,6 @@
 {
   "name": "@kontextmachine/rapido",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "A framework for web-app prototypes with a UI system, a fake backend and scenarios.",
   "license": "MIT",
   "repository": {
@@ -60,6 +60,7 @@
   },
   "dependencies": {
     "@faker-js/faker": "^10.6.0",
+    "@fontsource/patrick-hand": "5.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.0",
     "class-variance-authority": "^0.7.1",
