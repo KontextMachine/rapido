@@ -1,5 +1,6 @@
 /*
- * The styles of Rapido: Tailwind CSS v4 and the shadcn/ui theme.
+ * The styles of Rapido: Tailwind CSS v4, the sketch theme and the shadcn/ui
+ * neutral theme.
  *
  * The default entry of a prototype imports this file. A prototype with its own
  * entry imports it as "@kontextmachine/rapido/styles.css". `src/ui/SHADCN.md` in the Rapido
@@ -8,6 +9,7 @@
 
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "@fontsource/patrick-hand";
 
 /*
  * Tailwind scans the prototype root by default. The Rapido components are in the
@@ -20,10 +22,11 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--theme-font);
+  --radius-sm: var(--theme-radius-sm);
+  --radius-md: var(--theme-radius-md);
+  --radius-lg: var(--theme-radius-lg);
+  --radius-xl: var(--theme-radius-xl);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -57,7 +60,90 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/*
+ * The sketch theme is the default. It uses a handwriting font, ink borders and
+ * uneven corners, so a prototype looks like a drawing on paper. The
+ * `theme-neutral` class on the root element selects the shadcn/ui neutral theme
+ * in its place.
+ */
 :root {
+  --theme-font: "Patrick Hand", "Comic Sans MS", cursive;
+  --theme-radius-sm: 6px 2px 5px 3px / 3px 5px 2px 6px;
+  --theme-radius-md: 12px 3px 10px 4px / 4px 10px 3px 12px;
+  --theme-radius-lg: 16px 4px 14px 5px / 5px 14px 4px 16px;
+  --theme-radius-xl: 48px 8px 36px 10px / 10px 36px 8px 48px;
+  --background: oklch(0.985 0 0);
+  --foreground: oklch(0.22 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0 0);
+  --primary: oklch(0.25 0 0);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.94 0 0);
+  --secondary-foreground: oklch(0.22 0 0);
+  --muted: oklch(0.94 0 0);
+  --muted-foreground: oklch(0.45 0 0);
+  --accent: oklch(0.92 0 0);
+  --accent-foreground: oklch(0.22 0 0);
+  --destructive: oklch(0.4 0 0);
+  --border: oklch(0.3 0 0);
+  --input: oklch(0.3 0 0);
+  --ring: oklch(0.45 0 0);
+  --chart-1: oklch(0.25 0 0);
+  --chart-2: oklch(0.4 0 0);
+  --chart-3: oklch(0.55 0 0);
+  --chart-4: oklch(0.7 0 0);
+  --chart-5: oklch(0.85 0 0);
+  --sidebar: oklch(0.97 0 0);
+  --sidebar-foreground: oklch(0.22 0 0);
+  --sidebar-primary: oklch(0.25 0 0);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.92 0 0);
+  --sidebar-accent-foreground: oklch(0.22 0 0);
+  --sidebar-border: oklch(0.3 0 0);
+  --sidebar-ring: oklch(0.45 0 0);
+}
+
+.dark {
+  --background: oklch(0.2 0 0);
+  --foreground: oklch(0.93 0 0);
+  --card: oklch(0.22 0 0);
+  --card-foreground: oklch(0.93 0 0);
+  --popover: oklch(0.22 0 0);
+  --popover-foreground: oklch(0.93 0 0);
+  --primary: oklch(0.9 0 0);
+  --primary-foreground: oklch(0.2 0 0);
+  --secondary: oklch(0.28 0 0);
+  --secondary-foreground: oklch(0.93 0 0);
+  --muted: oklch(0.28 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.32 0 0);
+  --accent-foreground: oklch(0.93 0 0);
+  --destructive: oklch(0.65 0 0);
+  --border: oklch(0.8 0 0);
+  --input: oklch(0.8 0 0);
+  --ring: oklch(0.65 0 0);
+  --chart-1: oklch(0.9 0 0);
+  --chart-2: oklch(0.75 0 0);
+  --chart-3: oklch(0.6 0 0);
+  --chart-4: oklch(0.45 0 0);
+  --chart-5: oklch(0.35 0 0);
+  --sidebar: oklch(0.22 0 0);
+  --sidebar-foreground: oklch(0.93 0 0);
+  --sidebar-primary: oklch(0.9 0 0);
+  --sidebar-primary-foreground: oklch(0.2 0 0);
+  --sidebar-accent: oklch(0.32 0 0);
+  --sidebar-accent-foreground: oklch(0.93 0 0);
+  --sidebar-border: oklch(0.8 0 0);
+  --sidebar-ring: oklch(0.65 0 0);
+}
+
+/*
+ * The shadcn/ui neutral theme. These rules come after the sketch rules, so they
+ * win when the root element has the `theme-neutral` class.
+ */
+.theme-neutral {
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -82,6 +168,13 @@
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
   --radius: 0.625rem;
+  --theme-radius-sm: calc(var(--radius) - 4px);
+  --theme-radius-md: calc(var(--radius) - 2px);
+  --theme-radius-lg: var(--radius);
+  --theme-radius-xl: calc(var(--radius) + 4px);
+  --theme-font:
+    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -92,7 +185,7 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-.dark {
+.theme-neutral.dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -132,5 +225,71 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+
+  /*
+   * The sketch theme has no shadows. The `!important` value wins over the
+   * `shadow-*` classes of the components. The focus rings use a different
+   * variable, so they stay. The outline sidebar button draws its border as a
+   * 1px shadow, so the rule skips it. The toast of sonner has its own shadow,
+   * its own font and its own corners.
+   */
+  :root:not(.theme-neutral) :not([class*="shadow-[0_0_0_1px"]),
+  :root:not(.theme-neutral) ::before,
+  :root:not(.theme-neutral) ::after {
+    --tw-shadow: 0 0 #0000 !important;
+  }
+  /*
+   * The sketch theme draws each line with a pen. The lines are 2px wide, so
+   * these rules set the width of the `border` classes again.
+   */
+  :root:not(.theme-neutral) [class~="border"] {
+    border-width: 2px !important;
+  }
+  :root:not(.theme-neutral) [class~="border-t"] {
+    border-top-width: 2px !important;
+  }
+  :root:not(.theme-neutral) [class~="border-b"] {
+    border-bottom-width: 2px !important;
+  }
+  :root:not(.theme-neutral) [class~="border-l"] {
+    border-left-width: 2px !important;
+  }
+  :root:not(.theme-neutral) [class~="border-r"] {
+    border-right-width: 2px !important;
+  }
+
+  /*
+   * A hand drawing never has two boxes of the same shape. These rules give
+   * the second and the third box of each group a different set of corners.
+   */
+  :root:not(.theme-neutral) :nth-child(3n + 2) {
+    --theme-radius-sm: 3px 6px 2px 5px / 5px 2px 6px 3px;
+    --theme-radius-md: 4px 11px 3px 9px / 9px 3px 11px 4px;
+    --theme-radius-lg: 5px 15px 4px 12px / 12px 4px 15px 5px;
+    --theme-radius-xl: 9px 42px 7px 30px / 30px 7px 42px 9px;
+  }
+  :root:not(.theme-neutral) :nth-child(3n) {
+    --theme-radius-sm: 5px 4px 6px 2px / 2px 6px 4px 5px;
+    --theme-radius-md: 9px 5px 12px 3px / 3px 12px 5px 9px;
+    --theme-radius-lg: 12px 6px 16px 4px / 4px 16px 6px 12px;
+    --theme-radius-xl: 30px 12px 44px 8px / 8px 44px 12px 30px;
+  }
+
+  /* The page is a sheet of dotted sketchbook paper. */
+  :root:not(.theme-neutral) body {
+    background-image: radial-gradient(
+      color-mix(in oklch, var(--foreground) 14%, transparent) 1px,
+      transparent 1.5px
+    );
+    background-size: 22px 22px;
+  }
+
+  :root:not(.theme-neutral) [data-sonner-toaster] {
+    font-family: var(--theme-font) !important;
+  }
+  :root:not(.theme-neutral) [data-sonner-toast] {
+    box-shadow: none !important;
+    border-radius: var(--theme-radius-lg) !important;
   }
 }
