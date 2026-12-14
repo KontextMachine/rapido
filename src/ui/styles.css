@@ -231,8 +231,8 @@
    * The sketch theme has no shadows. The `!important` value wins over the
    * `shadow-*` classes of the components. The focus rings use a different
    * variable, so they stay. The outline sidebar button draws its border as a
-   * 1px shadow, so the rule skips it. The toast of sonner has its own shadow
-   * and its own font.
+   * 1px shadow, so the rule skips it. The toast of sonner has its own shadow,
+   * its own font and its own corners.
    */
   :root:not(.theme-neutral) :not([class*="shadow-[0_0_0_1px"]),
   :root:not(.theme-neutral) ::before,
@@ -290,5 +290,6 @@
   }
   :root:not(.theme-neutral) [data-sonner-toast] {
     box-shadow: none !important;
+    border-radius: var(--theme-radius-lg) !important;
   }
 }
