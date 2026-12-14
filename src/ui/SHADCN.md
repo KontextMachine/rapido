@@ -31,6 +31,9 @@ The copied items are `avatar`, `badge`, `button`, `card`, `checkbox`, `dialog`,
   a missing `<FormField>` never fails.
 - A few lines change to pass the strict ESLint rules of this repository. Each change
   keeps the behaviour.
+- `styles.css` sets the `theme-neutral` variables on the `.theme-neutral` class, not
+  on `:root`. The Rapido sketch theme uses `:root`. The radius and font tokens read
+  `--theme-*` variables, so each theme sets its own values.
 - `styles.css` does not import `shadcn/tailwind.css`. The copied components do not
   use its custom variants.
 

@@ -210,8 +210,8 @@ The type `@kontextmachine/rapido/client` declares these modules. `createHashHist
 
 ## UI
 
-Rapido includes the shadcn/ui components, the `new-york-v4` style with the neutral
-theme. Import each component from `@kontextmachine/rapido`:
+Rapido includes the shadcn/ui components, the `new-york-v4` style. Import each
+component from `@kontextmachine/rapido`:
 
 ```tsx
 import { Button, Card, CardContent, CardHeader, CardTitle } from "@kontextmachine/rapido";
@@ -235,6 +235,24 @@ imports `@kontextmachine/rapido/styles.css` once.
 
 `<ThemeProvider defaultMode="light">` adds the dark mode. `useTheme()` inside it
 returns `{ mode, setMode, toggleMode }`.
+
+The default theme is the sketch theme. It looks like a pen drawing on dotted paper:
+
+- a handwriting font, Patrick Hand, that the package includes;
+- 2px ink lines with uneven corners;
+- grayscale only, with no shadows.
+
+A prototype then looks like a draft, so people judge the flow and not the visual
+design.
+
+The shadcn/ui neutral theme gives a finished look. To use it, set the `theme` prop:
+
+```tsx
+<ThemeProvider theme="neutral">{children}</ThemeProvider>
+```
+
+A prototype without a `ThemeProvider` adds the `theme-neutral` class to the `<html>`
+element.
 
 ## Data
 
